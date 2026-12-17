@@ -94,12 +94,7 @@
       <p class="kicker">${ROMAN[sec.n - 1]} · ${esc(sec.title)}</p>
       <h1>Week ${n}${n === 53 ? ' <span class="muted" style="font-size:.55em">continued review</span>' : ''}</h1>
       <p class="dates">${dates ? `<span>${dates}</span>` : ''}${isCurrent ? '<span class="pill">This week</span>' : `<a href="#/">Go to this week (Week ${t.week}) ›</a>`}</p>
-    </header>
-    <div class="toolbar">
-      ${segHtml('text', [['modern', 'Modern'], ['original', '1647']], 'Text')}
-      ${segHtml('version', [['bsb', 'BSB'], ['kjv', 'KJV']], 'Verses')}
-      <a class="ext" href="compare.html#q-${wk.questions[0] || W(wk.reviews[0]).questions[0]}" target="_blank" rel="noopener">Compare texts ${icon('ext')}</a>
-    </div>`;
+    </header>`;
 
     if (n === 53) html += `<p class="section-note">This year has a fifty-third Sunday. Use it as a second catch-up week: go back over the questions from the end of the catechism, or anything your family has not yet learned.</p>`;
 
@@ -254,11 +249,19 @@
     openSheet(esc(p.ref), body);
   }
 
+  // The first question of the week being viewed, for opening the comparison at the same place
+  function viewingQuestion() {
+    if (route.name !== 'week') return 1;
+    const wk = W(Math.min(route.week, 52));
+    return wk.questions[0] || W(wk.reviews[0]).questions[0];
+  }
   function openSettings() {
     const s = set();
     openSheet('Settings', `
-      <div class="setting"><span class="name">Catechism text</span>${segHtml('text', [['modern', 'Modern'], ['original', '1647']], '')}
-        <span class="hint">The modern edition lightly updates the 1647 wording and punctuation. Compare them side by side from the menu.</span></div>
+      <div class="setting"><span class="name">Catechism text</span>
+        <div class="setting-row">${segHtml('text', [['modern', 'Modern'], ['original', '1647']], '')}
+        <a class="ext" href="compare.html#q-${viewingQuestion()}" target="_blank" rel="noopener">Compare side by side ${icon('ext')}</a></div>
+        <span class="hint">The modern edition lightly updates the 1647 wording and punctuation. The comparison opens in a new tab at the question you are reading.</span></div>
       <div class="setting"><span class="name">Memory verses and proofs</span>${segHtml('version', [['bsb', 'BSB'], ['kjv', 'KJV']], '')}
         <span class="hint">Berean Standard Bible or King James Version.</span></div>
       <div class="setting"><label class="name" for="linkv">Open Scripture links in</label>
@@ -266,8 +269,13 @@
         <span class="hint">Tapping a memory-verse reference, or “Read in…” on a proof, opens the passage at BibleGateway in this translation.</span></div>
       <div class="setting"><label class="switch"><input type="checkbox" data-set-check="firstYear" ${s.firstYear ? 'checked' : ''}><span>First year through</span></label>
         <span class="hint">Hide reviews of weeks later in the catechism, which have not been studied yet the first time through.</span></div>
+      <div class="setting"><span class="name">Typeface</span>
+        <span class="seg" role="group" aria-label="Typeface">${[['serif', 'Garamond', 'var(--serif)'], ['sans', 'Source Sans', 'var(--sans)']].map(([v, label, fam]) =>
+          `<button type="button" data-set="font" data-value="${v}" aria-pressed="${s.font === v}" style="font-family:${fam}">${label}</button>`).join('')}</span>
+        <span class="hint">EB Garamond, the book’s typeface, or Source Sans, a clean sans serif made for screens.</span></div>
       <div class="setting"><span class="name">Appearance</span>${segHtml('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], '')}</div>
-      <div class="setting"><a href="#/progress" data-act="close-sheet-nav">Progress, history, and backup ›</a></div>`);
+      <div class="setting setting-links"><a href="#/progress" data-act="close-sheet-nav">Progress, history, and backup ›</a>
+        <a href="#" data-act="tour">Take the tour of this site ›</a></div>`);
   }
 
   // ---------- Search ----------
@@ -398,10 +406,11 @@
     main.innerHTML = `<header class="week-head"><p class="kicker">About</p><h1>The Catechism in a Year</h1></header>
       <div class="prose">
         <p>The Westminster Shorter Catechism (1647) teaches the Christian faith in 107 questions and answers. This site takes a household through all of it in a year: a few questions each week, a Scripture memory verse for each, and a steady pattern of review.</p>
+        <p class="row-actions"><button class="btn ghost" data-act="tour">Take the tour of this site</button></p>
         <h2>Each week</h2>
         <p>The site opens on the current week, beginning each Sunday. Learn the week’s questions and answers together, along with the memory verses, and use the Scripture proofs to see where the catechism’s teaching comes from. Then go back over the four review weeks listed below. Mark the week as learned and tick off the reviews as you finish them.</p>
         <h2>The texts</h2>
-        <p>The <i>modern</i> text lightly updates the 1647 catechism’s archaic words, spelling and punctuation, changing as little as possible. The <i>1647</i> text is the catechism as first published. The Ten Commandments in the modern text are the 1647 catechism’s own quotations, updated in the same way.</p>
+        <p>The <i>modern</i> text lightly updates the 1647 catechism’s archaic words, spelling and punctuation, changing as little as possible. The <i>1647</i> text is the catechism as first published. Switch between them, or open the two side by side, in Settings. The Ten Commandments in the modern text are the 1647 catechism’s own quotations, updated in the same way.</p>
         <p>Memory verses and Scripture proofs are shown in the Berean Standard Bible or the King James Version, both in the public domain. Every reference also opens at BibleGateway in the translation you choose in Settings. The Lord’s Prayer keeps its traditional form throughout.</p>
         <h2>On your phone</h2>
         <p>Add this site to your home screen to use it like an app, even offline. On an iPhone, tap Share, then <i>Add to Home Screen</i>; on Android, open the browser menu and choose <i>Install app</i> or <i>Add to Home screen</i>.</p>
@@ -429,6 +438,7 @@
       case 'close-sheet': sheet.close(); break;
       case 'close-sheet-nav': sheet.close(); break;
       case 'settings': openSettings(); break;
+      case 'tour': sheet.open && sheet.close(); window.Tour && window.Tour.start(); break;
       case 'print': window.print(); break;
       case 'dismiss-new': Progress.all.dismissed = now().cycle; localStorage.setItem('wsc.progress.v1', JSON.stringify(Progress.all)); render(); break;
       case 'new-record': {

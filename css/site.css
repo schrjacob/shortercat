@@ -3,6 +3,8 @@
 @font-face { font-family: 'EB Garamond'; src: url(../fonts/EBGaramond-Italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: 'EB Garamond'; src: url(../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'EB Garamond'; src: url(../fonts/EBGaramond-BoldItalic.woff2) format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Source Sans 3'; src: url(../fonts/SourceSans3.woff2) format('woff2'); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Source Sans 3'; src: url(../fonts/SourceSans3-Italic.woff2) format('woff2'); font-weight: 400 700; font-style: italic; font-display: swap; }
 
 :root {
   --bg: #faf8f3;
@@ -23,6 +25,10 @@
   --focus: #2f6f86;
   --shadow: 0 10px 30px rgba(20, 30, 35, .14), 0 2px 6px rgba(20, 30, 35, .08);
   --serif: 'EB Garamond', Garamond, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --sans: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --text: var(--serif);
+  --size: 1.1875rem; /* 19px: Garamond runs small */
+  --strong: 700;
   --measure: 40rem;
   --sidebar: 19rem;
   color-scheme: light;
@@ -48,14 +54,19 @@
   color-scheme: dark;
 }
 
+/* Sans-serif reading option: Source Sans 3 has a larger x-height, so it is set smaller and a little lighter */
+:root[data-font='sans'] { --text: var(--sans); --size: 1.0625rem; --strong: 600; }
+:root[data-font='sans'] .week-head h1 { font-weight: 300; letter-spacing: 0; }
+:root[data-font='sans'] .memory .text { font-style: normal; color: var(--ink-soft); }
+
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--serif);
-  font-size: 1.1875rem; /* 19px: Garamond runs small */
+  font-family: var(--text);
+  font-size: var(--size);
   line-height: 1.55;
   font-variant-numeric: oldstyle-nums proportional-nums;
   font-kerning: normal;
@@ -66,6 +77,7 @@ a:hover { text-decoration-color: var(--gold); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+main:focus, main:focus-visible { outline: none; }
 .sc { font-variant-caps: small-caps; }
 .caps { font-variant-caps: all-small-caps; letter-spacing: .07em; }
 .lining { font-variant-numeric: lining-nums tabular-nums; }
@@ -185,7 +197,7 @@ main {
 .qa { margin: 0 0 2rem; scroll-margin-top: 5rem; }
 .qa.flash { animation: flash 2.2s ease; }
 @keyframes flash { 0%, 40% { background: var(--gold-soft); } 100% { background: transparent; } }
-.qa .q { margin: 0 0 .45rem; font-weight: 700; line-height: 1.4; display: grid; grid-template-columns: auto 1fr; gap: .5rem; }
+.qa .q { margin: 0 0 .45rem; font-weight: var(--strong); line-height: 1.4; display: grid; grid-template-columns: auto 1fr; gap: .5rem; }
 .qa .a { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .5rem; }
 .qa .num { color: var(--gold-text); font-weight: 400; font-variant-caps: all-small-caps; letter-spacing: .06em; min-width: 2.6rem; }
 .qa .a .num { color: var(--muted); }
@@ -273,6 +285,8 @@ dialog.sheet::backdrop { background: rgba(10, 18, 22, .45); }
 
 .setting { padding: .9rem 0; border-bottom: 1px solid var(--rule); }
 .setting:last-child { border-bottom: 0; }
+.setting-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.setting-links { display: flex; flex-direction: column; gap: .5rem; }
 .setting .name { display: block; margin-bottom: .4rem; }
 .setting .hint { display: block; color: var(--muted); font-size: .95rem; margin-top: .35rem; line-height: 1.4; }
 .setting select { border: 1px solid var(--rule-strong); border-radius: 8px; padding: .35rem .6rem; background: var(--bg); min-height: 2.5rem; }
@@ -332,7 +346,7 @@ dialog.sheet::backdrop { background: rgba(10, 18, 22, .45); }
 .compare-tools { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .25rem 0 1rem; }
 .crow { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; padding: .9rem 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 7.5rem; }
 .crow.target { background: linear-gradient(to right, var(--gold-soft), transparent 70%); }
-.crow .q { font-weight: 700; margin: 0 0 .3rem; line-height: 1.4; }
+.crow .q { font-weight: var(--strong); margin: 0 0 .3rem; line-height: 1.4; }
 .crow .a { margin: 0; }
 .crow .n { color: var(--gold-text); font-weight: 400; font-variant-caps: all-small-caps; letter-spacing: .05em; margin-right: .3rem; }
 .csec { padding: 1.6rem 0 .3rem; font-size: 1.25rem; color: var(--navy-ink); border-bottom: 1px solid var(--rule-strong); }
@@ -354,3 +368,30 @@ footer.site { max-width: var(--measure); margin: 0 auto; padding: 0 1.15rem 3rem
   body { background: #fff; color: #000; font-size: 11pt; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- Introductory tour ---------- */
+.tour { position: fixed; inset: 0; z-index: 60; }
+.tour.no-target { background: rgba(10, 18, 22, .55); }
+.tour-spot {
+  position: fixed; border-radius: 10px; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--gold), 0 0 0 200vmax rgba(10, 18, 22, .55);
+  transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease;
+}
+.tour.no-target .tour-spot { display: none; }
+.tour-card {
+  position: fixed; left: .75rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom));
+  max-width: 26rem; margin: 0 auto; padding: 1.1rem 1.2rem 1rem;
+  background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: var(--shadow);
+  border-top: 3px solid var(--gold); outline: none;
+}
+.tour.no-target .tour-card { top: 50%; bottom: auto; transform: translateY(-50%); }
+@media (min-width: 700px) { .tour.no-target .tour-card { max-width: 30rem; } }
+.tour-card h2 { margin: 0 2rem .35rem 0; font-weight: 400; font-size: 1.45rem; line-height: 1.2; }
+.tour-card p { margin: 0 0 .9rem; line-height: 1.5; }
+.tour-count { margin: 0 0 .15rem !important; color: var(--gold-text); font-variant-caps: all-small-caps; letter-spacing: .09em; font-size: .95rem; }
+.tour-x { position: absolute; top: .35rem; right: .35rem; color: var(--muted); }
+.tour-actions { display: flex; flex-wrap: wrap; gap: .5rem .6rem; align-items: center; }
+.tour-actions [data-tour='next'], .tour-actions [data-tour='done'] { margin-left: auto; }
+.tour-card:has([data-tour='dismiss']) [data-tour='next'] { margin-left: 0; }
+.tour-link { border: 0; background: none; padding: .4rem .2rem; color: var(--muted); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: .2em; font-size: .98rem; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }

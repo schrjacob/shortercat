@@ -6,14 +6,14 @@
 
   // ---------- Settings ----------
   const SETTINGS_KEY = 'wsc.settings.v1';
-  const DEFAULTS = { text: 'modern', version: 'bsb', linkVersion: 'ESV', firstYear: false, theme: 'auto' };
+  const DEFAULTS = { text: 'modern', version: 'bsb', linkVersion: 'ESV', firstYear: false, theme: 'auto', font: 'serif' };
   let settings = { ...DEFAULTS };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* fresh */ }
   const listeners = [];
   function setSetting(key, value) {
     settings[key] = value;
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ }
-    if (key === 'theme') applyTheme();
+    if (key === 'theme' || key === 'font') applyTheme();
     listeners.forEach((fn) => fn(key, value));
   }
   window.addEventListener('storage', (e) => {
@@ -28,6 +28,7 @@
   function applyTheme() {
     const dark = settings.theme === 'dark' || (settings.theme === 'auto' && media.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.font = settings.font === 'sans' ? 'sans' : 'serif';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = dark ? '#132329' : '#1f4352';
   }
