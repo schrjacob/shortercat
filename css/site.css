@@ -1,8 +1,6 @@
 /* Westminster Shorter Catechism in a Year — shared styles */
-@font-face { font-family: 'EB Garamond'; src: url(../fonts/EBGaramond-Regular.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'EB Garamond'; src: url(../fonts/EBGaramond-Italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: 'EB Garamond'; src: url(../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: 'EB Garamond'; src: url(../fonts/EBGaramond-BoldItalic.woff2) format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Literata'; src: url(../fonts/Literata.woff2) format('woff2'); font-weight: 300 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Literata'; src: url(../fonts/Literata-Italic.woff2) format('woff2'); font-weight: 300 700; font-style: italic; font-display: swap; }
 @font-face { font-family: 'Source Sans 3'; src: url(../fonts/SourceSans3.woff2) format('woff2'); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Source Sans 3'; src: url(../fonts/SourceSans3-Italic.woff2) format('woff2'); font-weight: 400 700; font-style: italic; font-display: swap; }
 
@@ -24,11 +22,11 @@
   --header-ink: #f4f1ea;
   --focus: #2f6f86;
   --shadow: 0 10px 30px rgba(20, 30, 35, .14), 0 2px 6px rgba(20, 30, 35, .08);
-  --serif: 'EB Garamond', Garamond, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --serif: 'Literata', Georgia, 'Iowan Old Style', serif;
   --sans: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --text: var(--serif);
-  --size: 1.1875rem; /* 19px: Garamond runs small */
-  --strong: 700;
+  --size: 1.0625rem; /* 17px: Literata has a generous x-height */
+  --strong: 600;
   --measure: 40rem;
   --sidebar: 19rem;
   color-scheme: light;
@@ -54,8 +52,8 @@
   color-scheme: dark;
 }
 
-/* Sans-serif reading option: Source Sans 3 has a larger x-height, so it is set smaller and a little lighter */
-:root[data-font='sans'] { --text: var(--sans); --size: 1.0625rem; --strong: 600; }
+/* Sans-serif reading option: Source Sans 3 runs a little smaller than Literata */
+:root[data-font='sans'] { --text: var(--sans); --size: 1.125rem; --strong: 600; }
 :root[data-font='sans'] .week-head h1 { font-weight: 300; letter-spacing: 0; }
 :root[data-font='sans'] .memory .text { font-style: normal; color: var(--ink-soft); }
 
@@ -67,7 +65,7 @@ body {
   color: var(--ink);
   font-family: var(--text);
   font-size: var(--size);
-  line-height: 1.55;
+  line-height: 1.6;
   font-variant-numeric: oldstyle-nums proportional-nums;
   font-kerning: normal;
   -webkit-font-smoothing: antialiased;
