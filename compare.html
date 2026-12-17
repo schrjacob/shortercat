@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compare: 1647 and modern · Westminster Shorter Catechism in a Year</title>
+<meta name="theme-color" content="#1f4352">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/EBGaramond-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>try{var t=(JSON.parse(localStorage.getItem('wsc.settings.v1')||'{}').theme)||'auto';document.documentElement.dataset.theme=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch(e){}</script>
+</head>
+<body class="compare">
+<header class="topbar">
+  <a class="iconbtn" href="index.html" aria-label="Back to this week"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
+  <a class="brand" href="index.html">Compare the Texts</a>
+  <span style="min-width:2.75rem"></span>
+</header>
+<div class="compare-wrap">
+  <div class="compare-tools">
+    <label class="switch"><input type="checkbox" id="diff"><span>Highlight changes</span></label>
+    <label class="seg-label" for="jump" style="font-style:normal">Go to</label>
+    <select id="jump" class="lining" style="border:1px solid var(--rule-strong);border-radius:8px;padding:.25rem .5rem;background:var(--surface)"></select>
+  </div>
+  <div class="compare-head" aria-hidden="true"><div>1647 text</div><div>Modern edition</div></div>
+  <div id="rows"></div>
+</div>
+<script src="data.js"></script>
+<script src="js/common.js"></script>
+<script src="js/compare.js"></script>
+</body>
+</html>
