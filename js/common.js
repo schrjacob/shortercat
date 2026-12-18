@@ -46,6 +46,15 @@
     const week = Math.floor((dayNum(date) - dayNum(cycleStart(cycle))) / 7) + 1;
     return { cycle, week, contentWeek: Math.min(week, 52), weeks: weeksInCycle(cycle) };
   }
+  // From the first Sunday of December until the next year begins, newcomers get ready for the coming year
+  function upcoming(date) {
+    const c = weekFor(date).cycle, dec = new Date(c, 11, 1);
+    const from = new Date(c, 11, 1 + ((7 - dec.getDay()) % 7)), start = cycleStart(c + 1);
+    if (dayNum(date) < dayNum(from) || dayNum(date) >= dayNum(start)) return null;
+    return { cycle: c + 1, start, days: dayNum(start) - dayNum(date) };
+  }
+  // The year a new record belongs to: the coming one while getting ready, otherwise the current one
+  const planCycle = () => { const d = today(); const u = upcoming(d); return u ? u.cycle : weekFor(d).cycle; };
   function today() {
     const q = new URLSearchParams(location.search).get('today'); // for testing: ?today=2027-01-03
     if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) { const [y, m, d] = q.split('-').map(Number); return new Date(y, m - 1, d); }
@@ -74,12 +83,15 @@
     let p = null;
     try { p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null'); } catch (e) { /* ignore */ }
     if (!p || !Array.isArray(p.records) || !p.records.length) {
-      const now = weekFor(today());
-      p = { active: 'r1', records: [newRecord('r1', now.cycle)] };
+      p = { active: 'r1', records: [newRecord('r1', planCycle())] };
     }
     if (!p.records.some((r) => r.id === p.active)) p.active = p.records.at(-1).id;
+    // A record with nothing marked moves on to the coming year by itself, so a newcomer is never asked to start a new one
+    const a = p.records.find((r) => r.id === p.active), pc = planCycle();
+    if (isEmpty(a) && a.cycle < pc && a.name === String(a.cycle)) Object.assign(a, { cycle: pc, name: String(pc), started: isoDate(today()) });
     return p;
   }
+  const isEmpty = (r) => !Object.keys(r.learned).length && !Object.keys(r.reviewed).length;
   function newRecord(id, cycle) { return { id, name: `${cycle}`, cycle, started: isoDate(today()), learned: {}, reviewed: {} }; }
   let progress = loadProgress();
   const saveProgress = () => {
@@ -106,7 +118,7 @@
       saveProgress();
     },
     startNewRecord(name) {
-      const cycle = weekFor(today()).cycle;
+      const cycle = planCycle();
       const id = 'r' + (Math.max(0, ...progress.records.map((r) => +r.id.slice(1) || 0)) + 1);
       const rec = newRecord(id, cycle);
       if (name) rec.name = name;
@@ -120,7 +132,7 @@
     setActive(id) { progress.active = id; saveProgress(); },
     remove(id) {
       progress.records = progress.records.filter((r) => r.id !== id);
-      if (!progress.records.length) progress.records.push(newRecord('r1', weekFor(today()).cycle));
+      if (!progress.records.length) progress.records.push(newRecord('r1', planCycle()));
       if (!progress.records.some((r) => r.id === progress.active)) progress.active = progress.records.at(-1).id;
       saveProgress();
     },
@@ -184,7 +196,8 @@
 
   window.App = {
     DATA, settings: () => settings, setSetting, onChange: (fn) => listeners.push(fn),
-    weekFor, today, weekDates, fmtRange, fmtDate, isoDate, weeksInCycle, MONTHS,
+    weekFor, today, upcoming, planCycle, isEmpty, cycleStart,
+    readyMode: () => !!upcoming(today()) && isEmpty(Progress.active), weekDates, fmtRange, fmtDate, isoDate, weeksInCycle, MONTHS,
     Progress, Q, W, S, ROMAN, studyWeeks, qRange, catchUpRange,
     esc, rich, bibleLink, LINK_VERSIONS, icon,
   };

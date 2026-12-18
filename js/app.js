@@ -16,7 +16,7 @@
     let m;
     if ((m = h.match(/^week\/(\d+)$/)) && +m[1] >= 1 && +m[1] <= 53) return { name: 'week', week: +m[1] };
     if ((m = h.match(/^q\/(\d+)$/)) && Q(+m[1])) return { name: 'week', week: Q(+m[1]).week, focusQ: +m[1] };
-    if (['plan', 'progress', 'about'].includes(h)) return { name: h };
+    if (['plan', 'progress', 'about', 'ready'].includes(h)) return { name: h };
     return { name: 'week', week: now().week, home: true };
   }
   function go() {
@@ -34,7 +34,8 @@
 
   function render() {
     const open = [...document.querySelectorAll('details[open][data-key]')].map((d) => d.dataset.key);
-    if (route.name === 'week') renderWeek(route.week);
+    if (route.name === 'ready' || (route.home && A.readyMode())) renderReady();
+    else if (route.name === 'week') renderWeek(route.week);
     else if (route.name === 'plan') renderPlan();
     else if (route.name === 'progress') renderProgress();
     else renderAbout();
@@ -80,7 +81,8 @@
     const t = now();
     const cw = Math.min(n, 52), wk = W(cw), sec = S(wk.section);
     const isCurrent = n === t.week;
-    const dates = n <= t.weeks ? A.fmtRange(A.weekDates(t.cycle, n)) : '';
+    const up = A.upcoming(A.today()), ahead = up && n < t.week;
+    const dates = ahead ? A.fmtRange(A.weekDates(up.cycle, n)) : n <= t.weeks ? A.fmtRange(A.weekDates(t.cycle, n)) : '';
     const rec = Progress.active;
     let html = '';
 
@@ -90,11 +92,17 @@
         <div class="row-actions"><button class="btn" data-act="new-record">Start ${t.cycle}</button><button class="btn ghost" data-act="dismiss-new">Not yet</button></div></div>`;
     }
 
+    const prev = n > 1 ? n - 1 : null, next = n < 52 || (n === 52 && t.weeks === 53) ? n + 1 : null;
+    const step = (to, dir) => to
+      ? `<a class="iconbtn" href="#/week/${to}" aria-label="${dir === 'left' ? 'Previous' : 'Next'} week (Week ${to})" title="Week ${to}">${A.icon(dir)}</a>`
+      : `<span class="iconbtn off" aria-hidden="true">${A.icon(dir)}</span>`;
     html += `<header class="week-head">
       <p class="kicker">${ROMAN[sec.n - 1]} · ${esc(sec.title)}</p>
-      <h1>Week ${n}${n === 53 ? ' <span class="muted" style="font-size:.55em">continued review</span>' : ''}</h1>
-      <p class="dates">${dates ? `<span>${dates}</span>` : ''}${isCurrent ? '<span class="pill">This week</span>' : `<a href="#/">Go to this week (Week ${t.week}) ›</a>`}</p>
+      <div class="week-title"><h1>Week ${n}${n === 53 ? ' <span class="muted" style="font-size:.55em">continued review</span>' : ''}</h1>
+        <nav class="week-step" aria-label="Previous and next week">${step(prev, 'left')}${step(next, 'chev')}</nav></div>
+      <p class="dates">${dates ? `<span>${dates}</span>` : ''}${isCurrent ? '<span class="pill">This week</span>' : A.readyMode() ? '<a href="#/">Back to Getting ready ›</a>' : `<a href="#/">Go to this week (Week ${t.week}) ›</a>`}</p>
     </header>`;
+    if (up && !A.readyMode() && isCurrent) html += `<p class="notice">The ${up.cycle} year begins on Sunday, ${A.MONTHS[up.start.getMonth()]} ${up.start.getDate()}. <a href="#/ready">Getting ready ›</a></p>`;
 
     if (n === 53) html += `<p class="section-note">This year has a fifty-third Sunday. Use it as a second catch-up week: go back over the questions from the end of the catechism, or anything your family has not yet learned.</p>`;
 
@@ -109,7 +117,6 @@
       html += completeHtml(cw, true);
     }
 
-    const prev = n > 1 ? n - 1 : null, next = n < 52 || (n === 52 && t.weeks === 53) ? n + 1 : null;
     html += `<nav class="weeknav" aria-label="Weeks">
       ${prev ? `<a class="prev" href="#/week/${prev}"><small>‹ Previous</small>Week ${prev} · ${esc(weekLabel(Math.min(prev, 52)))}</a>` : ''}
       ${next ? `<a class="next" href="#/week/${next}"><small>Next ›</small>Week ${next} · ${esc(weekLabel(Math.min(next, 52)))}</a>` : ''}
@@ -166,7 +173,8 @@
     const learned = A.studyWeeks.filter((w) => rec.learned[w.n]).length;
     const t = now();
     let pace = 'At your own pace';
-    if (rec.cycle === t.cycle) {
+    if (rec.cycle > t.cycle) { const s = A.cycleStart(rec.cycle); pace = `Begins ${A.MONTHS[s.getMonth()]} ${s.getDate()}`; }
+    else if (rec.cycle === t.cycle) {
       // Count only the weeks since this record began, so a family starting mid-year is not "behind"
       const [sy, sm, sd] = rec.started.split('-').map(Number);
       const s = A.weekFor(new Date(sy, sm - 1, sd));
@@ -340,7 +348,9 @@
     return W(w).reviews.map((r) => { const s = A.qRange(r).replace('Q. ', ''); return `<span class="nw">${r > w ? `(${s})` : s}</span>`; }).join(' · ');
   }
   function renderPlan() {
-    const t = now(), rec = Progress.active;
+    const t0 = now(), rec = Progress.active, up = A.upcoming(A.today());
+    // While getting ready the plan shows the coming year, with no week marked as this week
+    const t = up ? { cycle: up.cycle, week: 0, contentWeek: 0, weeks: A.weeksInCycle(up.cycle) } : t0;
     let rows = '';
     for (const sec of DATA.sections) {
       rows += `<tr class="sec"><th colspan="4"><span class="roman">${ROMAN[sec.n - 1]}</span>${esc(sec.title)}</th></tr>`;
@@ -365,6 +375,28 @@
         <thead><tr><th>Week</th><th class="date">${t.cycle}</th><th>Questions</th><th>Review</th></tr></thead>
         <tbody>${rows}</tbody></table>`;
     document.title = `The 52-week plan · ${DATA.title}`;
+  }
+
+  // ---------- Getting ready for the coming year ----------
+  function renderReady() {
+    const t = now(), up = A.upcoming(A.today());
+    if (!up) { renderWeek(t.week); return; }
+    const day = `${A.MONTHS[up.start.getMonth()]} ${up.start.getDate()}`;
+    const when = up.days === 1 ? 'Tomorrow' : up.days < 7 ? 'This Sunday' : `In ${up.days} days`;
+    main.innerHTML = `<header class="week-head ready-page"><p class="kicker">Getting ready</p><h1>The ${up.cycle} Year Begins ${day}</h1>
+        <p class="dates"><span>Sunday, ${day}, ${up.start.getFullYear()}</span><span class="pill">${when}</span></p></header>
+      <div class="prose">
+        <p>Over the coming year your household will learn the Westminster Shorter Catechism together: a few questions each week, a Scripture memory verse for each, and a steady pattern of review. Week 1 begins on Sunday, ${day}, with Questions ${A.qRange(1).replace(/^Q\. /, '')}.</p>
+        <p class="row-actions"><a class="btn" href="#/week/1">Preview Week 1</a><button class="btn ghost" data-act="tour">Take the tour</button></p>
+        <h2>Before you begin</h2>
+        <ul class="ready-list">
+          <li><b>Install it on your phone.</b> Add this site to your home screen and use it like an app. iPhone: Tap share, then <i>Add to Home Screen</i>. Android: open the browser menu and choose <i>Add to Home screen</i> or <i>Install app</i>.</li>
+          <li><b>Look over the plan.</b> <a href="#/plan">The 52-week plan</a> shows what each week covers. <a href="study-plan.pdf" download>Download it as a PDF</a> to print.</li>
+          <li><b>Choose your settings.</b> The modern or 1647 text, BSB or KJV verses, the typeface, and dark mode are all in <a href="#" data-act="settings">Settings</a>.</li>
+        </ul>
+        <p class="muted">${A.readyMode() ? 'The current year is' : 'This week is'} in Week ${t.week}. <a href="#/week/${t.week}">See this week ›</a></p>
+      </div>`;
+    document.title = `Getting ready · ${DATA.title}`;
   }
 
   // ---------- Progress ----------
@@ -412,14 +444,30 @@
         <h2>The texts</h2>
         <p>The <i>modern</i> text lightly updates the 1647 catechism’s archaic words, spelling and punctuation, changing as little as possible. The <i>1647</i> text is the catechism as first published. Switch between them, or open the two side by side, in Settings. The Ten Commandments in the modern text are the 1647 catechism’s own quotations, updated in the same way.</p>
         <p>Memory verses and Scripture proofs are shown in the Berean Standard Bible or the King James Version, both in the public domain. Every reference also opens at BibleGateway in the translation you choose in Settings. The Lord’s Prayer keeps its traditional form throughout.</p>
-        <h2>On your phone</h2>
-        <p>Add this site to your home screen to use it like an app, even offline. On an iPhone, tap Share, then <i>Add to Home Screen</i>; on Android, open the browser menu and choose <i>Install app</i> or <i>Add to Home screen</i>.</p>
-        <h2>Privacy</h2>
-        <p>There are no accounts, no advertising and no analytics. Your settings and progress are stored only on your own device.</p>
+        <h2>Install on your phone</h2>
+        <p>Add this site to your home screen and use it like an app.</p>
+        <ul>
+          <li><b>iPhone:</b> Tap share, then <i>Add to Home Screen</i></li>
+          <li><b>Android:</b> open the browser menu and choose <i>Add to Home screen</i> or <i>Install app</i></li>
+        </ul>
+        <h2>AI Disclosure</h2>
+        <p>An AI assistant wrote much of this site’s code and helped draft its instructions. AI created an initial draft of the modernized text of the Catechism, with the modernization approach defined by the author. The author then reviewed every change and made further revisions. Memory verses were hand-picked by the author.</p>
+        <h2>Author</h2>
+        <p><i>The Westminster Shorter Catechism in a Year</i> was created by Jacob Schroeder.</p>
+        <h2>Copyright</h2>
+        <p>© 2026 Jacob Schroeder. All rights reserved. This includes the one-year study plan, the modern edition of the catechism text, and the writing and design of this site. The 1647 text of the catechism, the Berean Standard Bible and the King James Version are in the public domain.</p>
         <p class="muted">Text last updated ${A.fmtDate(DATA.built)}.</p>
       </div>`;
     document.title = `About · ${DATA.title}`;
   }
+
+  // ← and → step through the weeks on a week page
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || sheet.open) return;
+    if (e.target.closest('input, select, textarea, [contenteditable]')) return;
+    const a = e.key === 'ArrowLeft' ? $('.week-step a:first-child') : e.key === 'ArrowRight' ? $('.week-step a:last-child') : null;
+    if (a) { e.preventDefault(); location.hash = a.getAttribute('href'); }
+  });
 
   // ---------- Events ----------
   document.addEventListener('click', (e) => {
@@ -442,7 +490,7 @@
       case 'print': window.print(); break;
       case 'dismiss-new': Progress.all.dismissed = now().cycle; localStorage.setItem('wsc.progress.v1', JSON.stringify(Progress.all)); render(); break;
       case 'new-record': {
-        const name = prompt('Name for the new record (the old one is kept in your history):', String(now().cycle));
+        const name = prompt('Name for the new record (the old one is kept in your history):', String(A.planCycle()));
         if (name !== null) { Progress.startNewRecord(name.trim() || undefined); location.hash = '#/progress'; }
         break;
       }

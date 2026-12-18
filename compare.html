@@ -16,11 +16,10 @@
 <header class="topbar">
   <a class="iconbtn" href="index.html" aria-label="Back to this week"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></a>
   <a class="brand" href="index.html">Compare the Texts</a>
-  <span style="min-width:2.75rem"></span>
+  <label class="switch diff-switch"><input type="checkbox" id="diff"><span>Show<span class="long"> changes</span></span></label>
 </header>
 <div class="compare-wrap">
   <div class="compare-tools">
-    <label class="switch"><input type="checkbox" id="diff"><span>Highlight changes</span></label>
     <label class="seg-label" for="jump" style="font-style:normal">Go to</label>
     <select id="jump" class="lining" style="border:1px solid var(--rule-strong);border-radius:8px;padding:.25rem .5rem;background:var(--surface)"></select>
   </div>

@@ -30,15 +30,14 @@
     { target: () => $('#settings-btn'), title: 'Settings',
       text: 'Switch between the modern and 1647 texts or compare them side by side, choose BSB or KJV verses, change the typeface, or turn on dark mode.' },
     { title: 'You’re ready',
-      text: 'To use the site like an app, even offline, add it to your home screen: on an iPhone tap Share, then Add to Home Screen; on Android choose Install app from the browser menu. You can take this tour again from Settings or the About page.' },
+      text: 'Add this site to your home screen and use it like an app: on an iPhone, tap Share, then Add to Home Screen; on Android, open the browser menu and choose Add to Home screen or Install app. You can take this tour again from Settings or the About page.' },
   ];
 
   let root = null, spot = null, card = null, step = 0, lastFocus = null;
 
   function start(at = 0) {
     if (root) return show(at);
-    // The tour points at the week page
-    if (!/^#?\/?(week\/\d+)?$/.test(location.hash.replace(/^#/, ''))) { location.hash = '#/'; return setTimeout(() => start(at), 150); }
+    if (at > 0 && !onWeek()) return toWeek(() => start(at));
     lastFocus = document.activeElement;
     root = document.createElement('div');
     root.className = 'tour';
@@ -54,6 +53,13 @@
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, { passive: true });
     show(at);
+  }
+
+  // The tour's steps point at a week page: the current week, or Week 1 while getting ready for a new year
+  const onWeek = () => !!document.querySelector('main .week-step');
+  function toWeek(then) {
+    location.hash = window.App.readyMode() ? '#/week/1' : '#/week/' + window.App.weekFor(window.App.today()).week;
+    setTimeout(then, 200);
   }
 
   function close(mode) {
@@ -131,7 +137,7 @@
     const b = e.target.closest('[data-tour]');
     if (!b) return;
     const a = b.dataset.tour;
-    if (a === 'next') show(step + 1);
+    if (a === 'next') { if (step === 0 && !onWeek()) toWeek(() => show(1)); else show(step + 1); }
     else if (a === 'back') show(Math.max(0, step - 1));
     else if (a === 'done') close('done');
     else if (a === 'dismiss') close('dismissed');
@@ -142,7 +148,7 @@
     if (!root) return;
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); close('later'); }
-    else if (e.key === 'ArrowRight' && step < STEPS.length - 1) show(step + 1);
+    else if (e.key === 'ArrowRight' && step < STEPS.length - 1) { if (step === 0 && !onWeek()) toWeek(() => show(1)); else show(step + 1); }
     else if (e.key === 'ArrowLeft' && step > 0) show(step - 1);
     else if (e.key === 'Tab') {
       // Keep focus inside the card

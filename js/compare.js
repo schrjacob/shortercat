@@ -6,7 +6,7 @@
   const rows = document.getElementById('rows');
   const diffBox = document.getElementById('diff');
   const jump = document.getElementById('jump');
-  diffBox.checked = localStorage.getItem('wsc.compare.diff') === '1';
+  diffBox.checked = localStorage.getItem('wsc.compare.diff') !== '0'; // on unless turned off
 
   // Word-level diff (longest common subsequence over words, ignoring case and punctuation for matching)
   const words = (s) => s.match(/\S+/g) || [];
