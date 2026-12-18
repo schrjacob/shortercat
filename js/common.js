@@ -6,12 +6,15 @@
 
   // ---------- Settings ----------
   const SETTINGS_KEY = 'wsc.settings.v1';
-  const DEFAULTS = { text: 'modern', version: 'bsb', linkVersion: 'ESV', firstYear: false, theme: 'auto', font: 'serif' };
+  const DEFAULTS = { text: 'modern', version: 'bsb', linkVersion: 'ESV', firstYear: false, theme: 'auto', font: 'sans' };
   let settings = { ...DEFAULTS };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* fresh */ }
+  // Source Sans became the default in December 2026: keep Literata only for someone who chose it
+  if (!settings.fontChosen) settings.font = 'sans';
   const listeners = [];
   function setSetting(key, value) {
     settings[key] = value;
+    if (key === 'font') settings.fontChosen = true;
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ }
     if (key === 'theme' || key === 'font') applyTheme();
     listeners.forEach((fn) => fn(key, value));
@@ -19,6 +22,7 @@
   window.addEventListener('storage', (e) => {
     if (e.key !== SETTINGS_KEY) return;
     try { settings = { ...DEFAULTS, ...JSON.parse(e.newValue || '{}') }; } catch (err) { return; }
+    if (!settings.fontChosen) settings.font = 'sans';
     applyTheme();
     listeners.forEach((fn) => fn('*'));
   });
@@ -28,7 +32,7 @@
   function applyTheme() {
     const dark = settings.theme === 'dark' || (settings.theme === 'auto' && media.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.documentElement.dataset.font = settings.font === 'sans' ? 'sans' : 'serif';
+    document.documentElement.dataset.font = settings.font === 'serif' ? 'serif' : 'sans';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = dark ? '#132329' : '#1f4352';
   }

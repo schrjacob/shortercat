@@ -278,9 +278,9 @@
       <div class="setting"><label class="switch"><input type="checkbox" data-set-check="firstYear" ${s.firstYear ? 'checked' : ''}><span>First year through</span></label>
         <span class="hint">Hide reviews of weeks later in the catechism, which have not been studied yet the first time through.</span></div>
       <div class="setting"><span class="name">Typeface</span>
-        <span class="seg" role="group" aria-label="Typeface">${[['serif', 'Literata', 'var(--serif)'], ['sans', 'Source Sans', 'var(--sans)']].map(([v, label, fam]) =>
+        <span class="seg" role="group" aria-label="Typeface">${[['sans', 'Source Sans', 'var(--sans)'], ['serif', 'Literata', 'var(--serif)']].map(([v, label, fam]) =>
           `<button type="button" data-set="font" data-value="${v}" aria-pressed="${s.font === v}" style="font-family:${fam}">${label}</button>`).join('')}</span>
-        <span class="hint">Literata, a serif designed for reading on screens, or Source Sans, a clean sans serif.</span></div>
+        <span class="hint">Source Sans, a clean sans serif, or Literata, a serif designed for reading on screens.</span></div>
       <div class="setting"><span class="name">Appearance</span>${segHtml('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], '')}</div>
       <div class="setting setting-links"><a href="#/progress" data-act="close-sheet-nav">Progress, history, and backup ›</a>
         <a href="#" data-act="tour">Take the tour of this site ›</a></div>`);
