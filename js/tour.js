@@ -11,17 +11,15 @@
 
   const STEPS = [
     { title: 'Welcome',
-      text: 'This site takes your household through the Westminster Shorter Catechism in a year, a few questions each week, with memory verses and a steady pattern of review. Here is a quick look at how it works.' },
+      text: 'This site takes you through the Westminster Shorter Catechism in a year, a few questions each week, with memory verses and a steady pattern of review. Here is a quick look at how it works.' },
     { target: () => $('main .week-head'), title: 'This week',
       text: 'The site always opens on the current week. Weeks begin on Sunday, and the year begins on the first Sunday of January. The heading shows where the week falls in the catechism.' },
     { target: () => $('main .qa .memory') || $('main .qa'), title: 'Memory verses',
       text: 'Each question has a memory verse to learn with it. Tap the reference to read the passage at BibleGateway in whatever translation you prefer.' },
     { target: () => $('main .qa .proofs'), title: 'Scripture proofs',
       text: 'These are the texts the answer rests on. Tap any of them to read it right here.' },
-    { target: () => $('main .complete'), title: 'Mark the week learned',
-      text: 'When your household knows the week’s questions, mark the week as learned. Progress is kept on this device only, and you can see it all under Progress & History.' },
-    { target: () => $('main .review-list'), title: 'Review',
-      text: 'Each week also goes back over earlier weeks so nothing is forgotten. Open one to see its questions, and tick it off when you have reviewed it.' },
+    { target: () => $('main .checklist'), title: 'Checklist',
+      text: 'Each week ends with a checklist: learn the week’s questions, then go back over four earlier weeks so nothing is forgotten. Tap a circle to tick it off, or tap a review to open its questions. Your progress is kept on this device, and you can see it all under Progress & History.' },
     { target: () => (wide() ? $('#sidebar .toc') : $('.menu-btn')), title: 'Contents',
       text: () => (wide() ? 'The contents show where this week falls in the flow of the catechism. Jump to any week, or find the 52-week plan and your progress below.'
         : 'Open the contents to see where this week falls in the flow of the catechism, jump to any week, and find the 52-week plan and your progress.') },
