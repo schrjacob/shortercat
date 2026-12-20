@@ -9,6 +9,9 @@
   const now = () => A.weekFor(A.today());
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   let route = { name: 'week', week: 1 };
+  const REFLECT = 'The first time through, focus on learning the questions and answers, and use the verses for reflection.';
+  const KEEP_GOING = 'Focus on building a habit, not perfection. Miss a week? Don’t worry. Just keep going with the next week. Every week comes around again in review, the catch-up weeks give you time to go back, and next year you can go over it all again. The main thing is to keep going, even if you haven’t learned it all.';
+  const keepGoing = () => `<p class="encourage">${KEEP_GOING}</p>`;
 
   // ---------- Routing ----------
   function parseRoute() {
@@ -17,7 +20,7 @@
     if ((m = h.match(/^week\/(\d+)$/)) && +m[1] >= 1 && +m[1] <= 53) return { name: 'week', week: +m[1] };
     if ((m = h.match(/^q\/(\d+)$/)) && Q(+m[1])) return { name: 'week', week: Q(+m[1]).week, focusQ: +m[1] };
     if (['plan', 'progress', 'about', 'ready'].includes(h)) return { name: h };
-    return { name: 'week', week: now().week, home: true };
+    return { name: 'home', home: true };
   }
   function go() {
     const prev = route;
@@ -34,7 +37,8 @@
 
   function render() {
     const open = [...document.querySelectorAll('details[open][data-key]')].map((d) => d.dataset.key);
-    if (route.name === 'ready' || (route.home && A.readyMode())) renderReady();
+    if (route.name === 'ready') renderReady();
+    else if (route.name === 'home') renderHome();
     else if (route.name === 'week') renderWeek(route.week);
     else if (route.name === 'plan') renderPlan();
     else if (route.name === 'progress') renderProgress();
@@ -48,7 +52,7 @@
   function qaHtml(n, { idPrefix = 'q-' } = {}) {
     const q = Q(n), text = set().text;
     const mem = q.memory.length ? `<div class="memory">
-      <span class="memory-label">${q.memory.length > 1 ? 'Memory verses' : 'Memory verse'}</span>
+      <span class="memory-label">For reflection</span>
       ${q.memory.map(verseHtml).join('')}</div>` : '';
     const proofs = q.proofs.map((p, i) => `${p.with ? '<span class="sep">with</span>' : i ? '<span class="sep">·</span>' : ''}<button type="button" data-proof="${n}:${i}">${esc(p.label)}</button>`).join(' ');
     return `<article class="qa" id="${idPrefix}${n}">
@@ -86,12 +90,6 @@
     const rec = Progress.active;
     let html = '';
 
-    // A new calendar year has begun, but the family decides when to start a new record
-    if (rec.cycle < t.cycle && Progress.all.dismissed !== t.cycle && (route.home || isCurrent)) {
-      html += `<div class="notice">A new year of the catechism began on ${A.fmtRange(A.weekDates(t.cycle, 1)).split(' –')[0]}. Your progress is still being recorded in <b>${esc(rec.name)}</b>. Start a new record whenever your family is ready; the old one stays in your history.
-        <div class="row-actions"><button class="btn" data-act="new-record">Start ${t.cycle}</button><button class="btn ghost" data-act="dismiss-new">Not yet</button></div></div>`;
-    }
-
     const prev = n > 1 ? n - 1 : null, next = n < 52 || (n === 52 && t.weeks === 53) ? n + 1 : null;
     const step = (to, dir) => to
       ? `<a class="iconbtn" href="#/week/${to}" aria-label="${dir === 'left' ? 'Previous' : 'Next'} week (Week ${to})" title="Week ${to}">${A.icon(dir)}</a>`
@@ -100,9 +98,8 @@
       <p class="kicker">${ROMAN[sec.n - 1]} · ${esc(sec.title)}</p>
       <div class="week-title"><h1>Week ${n}${n === 53 ? ' <span class="muted" style="font-size:.55em">continued review</span>' : ''}</h1>
         <nav class="week-step" aria-label="Previous and next week">${step(prev, 'left')}${step(next, 'chev')}</nav></div>
-      <p class="dates">${dates ? `<span>${dates}</span>` : ''}${isCurrent ? '<span class="pill">This week</span>' : A.readyMode() ? '<a href="#/">Back to Getting ready ›</a>' : `<a href="#/">Go to this week (Week ${t.week}) ›</a>`}</p>
+      <p class="dates">${dates ? `<span>${dates}</span>` : ''}${isCurrent ? '<span class="pill">This week</span>' : A.readyMode() ? '<a href="#/">Back to Getting ready ›</a>' : `<a href="#/week/${t.week}">Go to this week (Week ${t.week}) ›</a>`}</p>
     </header>`;
-    if (up && !A.readyMode() && isCurrent) html += `<p class="notice">The ${up.cycle} year begins on Sunday, ${A.MONTHS[up.start.getMonth()]} ${up.start.getDate()}. <a href="#/ready">Getting ready ›</a></p>`;
 
     if (n === 53) html += `<p class="section-note">This year has a fifty-third Sunday. Use it as a second catch-up week: go back over the questions from the end of the catechism, or anything not yet learned.</p>`;
 
@@ -117,24 +114,46 @@
     document.title = `Week ${n} · ${DATA.title}`;
   }
 
-  // One checklist for the week: learn its questions (or catch up), then the four reviews, all ticked the same way
-  function checklist(w, week53) {
+  // Weeks already past in this year's record that were not marked learned (counted from when the record began)
+  function startWeek(rec) {
+    const [sy, sm, sd] = rec.started.split('-').map(Number);
+    const s = A.weekFor(new Date(sy, sm - 1, sd));
+    return s.cycle === rec.cycle ? s.contentWeek : s.cycle < rec.cycle ? 1 : 53;
+  }
+  function missedWeeks(rec = Progress.active) {
+    const t = now();
+    if (rec.cycle !== t.cycle) return [];
+    const from = startWeek(rec);
+    return A.studyWeeks.filter((w) => w.n >= from && w.n < t.contentWeek && !rec.learned[w.n]).map((w) => w.n);
+  }
+  const weekLinks = (ws) => ws.map((w) => `<a href="#/week/${w}">${w}</a>`).join(', ');
+
+  // One checklist for the week: learn its questions (or catch up), then the reviews, all ticked the same way
+  function checklist(w, week53, { compact = false, preview = false } = {}) {
     const wk = W(w), catchUp = wk.catchUp;
     const first = set().firstYear;
     const items = catchUp ? wk.reviews : wk.reviews.filter((r) => !(first && r > w));
-    const done = (Progress.isLearned(w) ? 1 : 0) + items.filter((r) => Progress.isReviewed(w, r)).length;
-    let note;
-    if (!catchUp) note = 'Learn this week’s questions, then go back over four earlier weeks, spaced one, four, sixteen and thirty-two study weeks back.';
-    else {
-      const qa = W(wk.reviews[0]).questions[0], qb = W(wk.reviews.at(-1)).questions.at(-1);
-      note = week53 ? 'Finish any week not yet learned, then go back over the end of the catechism.'
-        : `No new questions this week. Finish any week not yet learned, then go back over the questions since the last catch-up week: Q. ${qa}–${qb}.`;
+    const total = items.length + 1;
+    const done = preview ? 0 : (Progress.isLearned(w) ? 1 : 0) + items.filter((r) => Progress.isReviewed(w, r)).length;
+    let html;
+    if (compact) {
+      html = `<h2 class="card-h">Checklist <span class="card-aside">${preview ? 'Starts with Week 1' : `${done} of ${total} done`}</span></h2>`;
+    } else {
+      let note;
+      if (!catchUp) note = 'Learn this week’s questions, then go back over four earlier weeks, spaced one, four, sixteen and thirty-two study weeks back.';
+      else {
+        const qa = W(wk.reviews[0]).questions[0], qb = W(wk.reviews.at(-1)).questions.at(-1);
+        note = week53 ? 'Finish any week not yet learned, then go back over the end of the catechism.'
+          : `No new questions this week. Finish any week not yet learned, then go back over the questions since the last catch-up week: Q. ${qa}–${qb}.`;
+      }
+      html = `<h2 class="section-h">Checklist</h2><p class="section-note">${note} <span class="nw">${done} of ${total} done.</span></p>`;
     }
-    let html = `<h2 class="section-h">Checklist</h2>
-      <p class="section-note">${note} <span class="nw">${done} of ${items.length + 1} done.</span></p>
-      <ul class="review-list checklist">${learnItem(w, catchUp)}${items.map((r) => reviewItem(w, r, !catchUp && r > w)).join('')}</ul>`;
+    let list = `<ul class="review-list checklist">${learnItem(w, catchUp)}${items.map((r) => reviewItem(w, r, !catchUp && r > w)).join('')}</ul>`;
+    if (preview) list = list.replace(/ data-act="(learned|reviewed)"/g, ' disabled');
+    html += list;
     const hidden = wk.reviews.length - items.length;
-    if (hidden) html += `<p class="section-note" style="margin-top:.8rem">${plural(hidden, 'later week')} hidden because “First year through” is on.</p>`;
+    if (hidden && !compact) html += `<p class="section-note" style="margin-top:.8rem">${plural(hidden, 'later week')} hidden because “First year through” is on.</p>`;
+    if (!compact && !preview && w === now().contentWeek && missedWeeks().length) html += keepGoing();
     return html;
   }
   function learnItem(w, catchUp) {
@@ -144,7 +163,9 @@
     if (on) notes.push(`${catchUp ? 'Done' : 'Learned'} ${A.fmtDate(on)}`);
     if (past.length) notes.push(`also in ${past.map((r) => `${esc(r.name)} (${A.fmtDate(r.learned[w], false)})`).join(', ')}`);
     const label = catchUp ? 'Catch up on unfinished weeks' : `Learn ${A.qRange(w)}`;
-    const sub = notes.length ? notes.join(' · ') : catchUp ? 'Any week not yet marked learned' : 'This week’s questions, above';
+    const missed = catchUp ? missedWeeks() : [];
+    let sub = notes.join(' · ');
+    if (!sub) sub = !catchUp ? 'This week’s questions' : missed.length ? `<span class="missed-tag">Not yet learned: Week${missed.length > 1 ? 's' : ''} ${weekLinks(missed)}</span>` : 'Any week not yet marked learned';
     return `<li class="learn-item ${on ? 'is-done' : ''}"><div class="row">
         <button type="button" class="togglecheck" data-act="learned" data-week="${w}" aria-pressed="${!!on}" aria-label="${catchUp ? 'Mark catching up done' : `Mark ${A.qRange(w)} learned`}"><span class="check">${icon('check')}</span></button>
         <span class="rv-title">${label}<small>${sub}</small></span>
@@ -154,15 +175,54 @@
   function reviewItem(w, r, later) {
     const on = Progress.isReviewed(w, r);
     const rw = W(r);
-    return `<li class="${later ? 'later' : ''} ${on ? 'is-done' : ''}"><details data-key="rv-${w}-${r}">
+    const miss = !later && missedWeeks().includes(r);
+    return `<li class="${later ? 'later' : ''} ${on ? 'is-done' : ''} ${miss ? 'missed' : ''}"><details data-key="rv-${w}-${r}">
       <summary>
         <button type="button" class="togglecheck" data-act="reviewed" data-week="${w}" data-review="${r}" aria-pressed="${on}" aria-label="Mark Week ${r} reviewed"><span class="check">${icon('check')}</span></button>
-        <span class="rv-title">Review Week ${r} · ${A.qRange(r)}<small>${later ? 'Not yet studied on a first time through' : esc(S(rw.section).title)}</small></span>
+        <span class="rv-title">Review Week ${r} · ${A.qRange(r)}<small>${later ? 'Not yet studied on a first time through' : miss ? '<span class="missed-tag"><span class="ring"></span>Not yet learned</span>' : esc(S(rw.section).title)}</small></span>
         <span class="chev">${icon('chev')}</span>
       </summary>
       <div class="rv-body">${rw.questions.map((q) => qaHtml(q, { idPrefix: `rv${w}-q-` })).join('')}
-        <p><a href="#/week/${r}">Open Week ${r} ›</a></p></div>
+        <p class="row-actions">${miss ? `<button type="button" class="btn ghost" data-act="learned" data-week="${r}">Mark Week ${r} learned</button>` : ''}<a class="btn ghost" href="#/week/${r}">Open Week ${r}</a></p></div>
     </details></li>`;
+  }
+
+  // ---------- Home ----------
+  function homeCards(n, { preview = false, dates = '' } = {}) {
+    const cw = Math.min(n, 52), wk = W(cw), text = set().text, rec = Progress.active;
+    let html = `<section class="card home-week"><h2 class="card-h">${preview ? `Week ${n}` : 'This week'}${dates ? ` <span class="card-aside">${dates}</span>` : ''}</h2>`;
+    html += wk.catchUp
+      ? `<p class="home-note">${n === 53 ? 'A fifty-third Sunday: a second week of review.' : 'No new questions this week. Catch up on any week not yet learned, then go back over the weeks since the last catch-up week.'}</p>`
+      : `<ol class="home-qs">${wk.questions.map((q) => `<li><a href="#/q/${q}"><span class="num">Q. ${q}</span><span>${rich(Q(q).q[text])}</span></a></li>`).join('')}</ol>`;
+    html += `<div class="row-actions"><a class="btn" href="#/week/${n}">${preview ? `Preview Week ${n}` : wk.catchUp ? `Open Week ${n}` : 'Study this week'}</a></div></section>`;
+    html += `<section class="card home-check">${checklist(cw, n === 53, { compact: true, preview })}</section>`;
+    if (!preview) {
+      const ys = yearStats(), missed = missedWeeks();
+      html += `<section class="card home-year"><h2 class="card-h">Your year <span class="card-aside">${esc(rec.name)}</span></h2>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${ys.total}" aria-valuenow="${ys.learned}" aria-label="Weeks learned"><span style="width:${(100 * ys.learned) / ys.total}%"></span></div>
+        <p class="year-stat">${ys.learned} of ${ys.total} weeks learned</p>
+        ${missed.length ? `<p class="missed-line"><span class="ring"></span>Not yet learned: Week${missed.length > 1 ? 's' : ''} ${weekLinks(missed)}</p>${keepGoing()}` : ''}
+        <p class="card-links"><a href="#/plan">The 52-week plan ›</a><a href="#/progress">Progress &amp; history ›</a></p></section>`;
+    }
+    return html;
+  }
+  function renderHome() {
+    if (A.readyMode()) { renderReady(); return; }
+    const t = now(), n = t.week, cw = Math.min(n, 52), sec = S(W(cw).section), rec = Progress.active, up = A.upcoming(A.today());
+    let html = '';
+    // A new calendar year has begun, but you decide when to start a new record
+    if (rec.cycle < t.cycle && Progress.all.dismissed !== t.cycle) {
+      html += `<div class="notice">A new year of the catechism began on ${A.fmtRange(A.weekDates(t.cycle, 1)).split(' –')[0]}. Your progress is still being recorded in <b>${esc(rec.name)}</b>. Start a new record whenever you’re ready; the old one stays in your history.
+        <div class="row-actions"><button class="btn" data-act="new-record">Start ${t.cycle}</button><button class="btn ghost" data-act="dismiss-new">Not yet</button></div></div>`;
+    }
+    if (up) html += `<p class="notice">The ${up.cycle} year begins on Sunday, ${A.MONTHS[up.start.getMonth()]} ${up.start.getDate()}. <a href="#/ready">Getting ready ›</a></p>`;
+    html += `<header class="week-head home-head">
+        <p class="kicker">${ROMAN[sec.n - 1]} · ${esc(sec.title)}</p>
+        <h1>Week ${n}${n === 53 ? ' <span class="muted" style="font-size:.55em">continued review</span>' : ''}</h1>
+        <p class="dates"><span>${A.fmtRange(A.weekDates(t.cycle, n))}</span></p></header>`;
+    html += homeCards(n);
+    main.innerHTML = html;
+    document.title = DATA.title;
   }
 
   // ---------- Sidebar ----------
@@ -173,50 +233,34 @@
   function yearStats(rec = Progress.active) {
     const learned = A.studyWeeks.filter((w) => rec.learned[w.n]).length;
     const t = now();
-    let pace = 'At your own pace';
+    let pace = '';
     if (rec.cycle > t.cycle) { const s = A.cycleStart(rec.cycle); pace = `Begins ${A.MONTHS[s.getMonth()]} ${s.getDate()}`; }
-    else if (rec.cycle === t.cycle) {
-      // Count only the weeks since this record began, so a family starting mid-year is not "behind"
-      const [sy, sm, sd] = rec.started.split('-').map(Number);
-      const s = A.weekFor(new Date(sy, sm - 1, sd));
-      const from = s.cycle === t.cycle ? s.contentWeek : 1;
-      const expected = A.studyWeeks.filter((w) => w.n >= from && w.n < t.contentWeek).length;
-      const d = learned - expected;
-      pace = d === 0 ? 'On pace with the calendar' : d > 0 ? `${plural(d, 'week')} ahead of the calendar` : `${plural(-d, 'week')} behind the calendar`;
-    }
+    else if (rec.cycle === t.cycle) { const m = missedWeeks(rec).length; pace = m ? `${plural(m, 'week')} to catch up on` : 'All caught up'; }
     return { learned, total: A.studyWeeks.length, pace };
   }
   function renderSidebar() {
-    const t = now(), rec = Progress.active, ys = yearStats();
+    const t = now(), rec = Progress.active, missed = missedWeeks();
     const viewing = route.name === 'week' ? Math.min(route.week, 52) : null;
     const viewSec = viewing ? W(viewing).section : W(t.contentWeek).section;
-    const text = set().text;
-    let html = `<div class="close-row"><button class="iconbtn" data-act="close-side" aria-label="Close contents">${icon('close')}</button></div>
-    <div class="side-block">
-      <h2 class="side-title">Progress · ${esc(rec.name)}</h2>
-      <div class="yearbar"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${ys.total}" aria-valuenow="${ys.learned}" aria-label="Weeks learned"><span style="width:${(100 * ys.learned) / ys.total}%"></span></div>
-      <div class="stat"><span>${ys.learned} of ${ys.total} weeks learned</span></div><div class="pace">${ys.pace}</div></div>
-    </div>
+    let html = `<div class="close-row"><span class="side-title">Contents</span><button class="iconbtn" data-act="close-side" aria-label="Close contents">${icon('close')}</button></div>
     <ol class="toc">`;
     for (const sec of DATA.sections) {
       const st = sectionStats(sec);
       html += `<li class="${sec.n === viewSec ? 'current-sec' : ''}"><details data-key="toc-${sec.n}" ${sec.n === viewSec ? 'open' : ''}>
-        <summary><span class="roman">${ROMAN[sec.n - 1]}</span><span class="sec-name">${esc(sec.title)}</span><span class="sec-count lining">${st.learned}/${st.total}</span>
-        <span class="sec-bar"><span class="bar thin"><span style="width:${(100 * st.learned) / st.total}%"></span></span></span></summary>
+        <summary><span class="roman">${ROMAN[sec.n - 1]}</span><span class="sec-name">${esc(sec.title)}</span><span class="sec-count lining">${st.learned}/${st.total}</span></summary>
         <ol>${sec.weeks.map((w) => {
-          const wk = W(w), done = !!rec.learned[w];
-          const qs = wk.questions.map((q) => `<span>${q}. ${esc(Q(q).q[text])}</span>`).join('');
+          const done = !!rec.learned[w], miss = missed.includes(w);
           return `<li class="wk ${w === viewing && route.week !== 53 ? 'viewing' : ''}"><a href="#/week/${w}" ${w === viewing ? 'aria-current="page"' : ''}>
-            <span class="mark">${done ? icon('check', 'Learned') : ''}</span>
-            <span class="wk-name">Week ${w} <small>${esc(weekLabel(w))}</small>${w === t.contentWeek ? `<span class="now">${t.week === 53 ? 'week 53' : 'this week'}</span>` : ''}</span>
-            ${qs ? `<span class="qs">${qs}</span>` : ''}</a></li>`;
+            <span class="mark">${done ? icon('check', 'Learned') : miss ? '<span class="ring" title="Not yet learned"></span>' : ''}</span>
+            <span class="wk-name">Week ${w} <small>${esc(weekLabel(w))}</small>${w === t.contentWeek ? `<span class="now">${t.week === 53 ? 'week 53' : 'this week'}</span>` : ''}</span></a></li>`;
         }).join('')}
         ${sec.n === 12 && t.weeks === 53 ? `<li class="wk ${route.week === 53 ? 'viewing' : ''}"><a href="#/week/53"><span class="mark"></span><span class="wk-name">Week 53 <small>Continued review</small>${t.week === 53 ? '<span class="now">this week</span>' : ''}</span></a></li>` : ''}
         </ol></details></li>`;
     }
     html += `</ol>
+    ${missed.length ? '<p class="side-legend"><span class="ring"></span> Not yet learned</p>' : ''}
     <ul class="side-links">
-      <li><a href="#/">${icon('today')} This week</a></li>
+      <li><a href="#/">${icon('today')} Home</a></li>
       <li><a href="#/plan">${icon('plan')} The 52-week plan</a></li>
       <li><a href="#/progress">${icon('progress')} Progress &amp; history</a></li>
       <li><a href="compare.html#q-${viewing ? (W(viewing).questions[0] || 1) : 1}" target="_blank" rel="noopener">${icon('compare')} Compare 1647 &amp; modern ${icon('ext')}</a></li>
@@ -225,11 +269,6 @@
     const keep = sidebar.scrollTop;
     sidebar.innerHTML = html;
     sidebar.scrollTop = keep;
-    // Keep the week being viewed in sight in the index
-    const cur = $('.toc .viewing', sidebar);
-    if (cur && (cur.offsetTop < sidebar.scrollTop + 40 || cur.offsetTop + cur.offsetHeight > sidebar.scrollTop + sidebar.clientHeight - 40)) {
-      sidebar.scrollTop = cur.offsetTop - sidebar.clientHeight / 3;
-    }
   }
   function openSidebar() { sidebar.classList.add('open'); scrim.classList.add('show'); const a = $('.toc .viewing a', sidebar) || $('a', sidebar); a && a.focus({ preventScroll: true }); a && a.scrollIntoView({ block: 'center' }); }
   function closeSidebar() { sidebar.classList.remove('open'); scrim.classList.remove('show'); }
@@ -271,11 +310,11 @@
         <div class="setting-row">${segHtml('text', [['modern', 'Modern'], ['original', '1647']], '')}
         <a class="ext" href="compare.html#q-${viewingQuestion()}" target="_blank" rel="noopener">Compare side by side ${icon('ext')}</a></div>
         <span class="hint">The modern edition lightly updates the 1647 wording and punctuation. The comparison opens in a new tab at the question you are reading.</span></div>
-      <div class="setting"><span class="name">Memory verses and proofs</span>${segHtml('version', [['bsb', 'BSB'], ['kjv', 'KJV']], '')}
+      <div class="setting"><span class="name">Verses and proofs</span>${segHtml('version', [['bsb', 'BSB'], ['kjv', 'KJV']], '')}
         <span class="hint">Berean Standard Bible or King James Version.</span></div>
       <div class="setting"><label class="name" for="linkv">Open Scripture links in</label>
         <select id="linkv" data-set-select="linkVersion">${A.LINK_VERSIONS.map(([v, name]) => `<option value="${v}" ${s.linkVersion === v ? 'selected' : ''}>${name} (${v})</option>`).join('')}</select>
-        <span class="hint">Tapping a memory-verse reference, or “Read in…” on a proof, opens the passage at BibleGateway in this translation.</span></div>
+        <span class="hint">Tapping a verse reference, or “Read in…” on a proof, opens the passage at BibleGateway in this translation.</span></div>
       <div class="setting"><label class="switch"><input type="checkbox" data-set-check="firstYear" ${s.firstYear ? 'checked' : ''}><span>First year through</span></label>
         <span class="hint">Hide reviews of weeks later in the catechism, which have not been studied yet the first time through.</span></div>
       <div class="setting"><span class="name">Typeface</span>
@@ -357,9 +396,9 @@
       rows += `<tr class="sec"><th colspan="4"><span class="roman">${ROMAN[sec.n - 1]}</span>${esc(sec.title)}</th></tr>`;
       for (const w of sec.weeks) {
         const wk = W(w);
-        const d = A.weekDates(t.cycle, w).start;
+        const d = A.weekDates(t.cycle, w).start, miss = !up && missedWeeks().includes(w);
         rows += `<tr class="${wk.catchUp ? 'catch' : ''} ${w === t.contentWeek ? 'now' : ''}">
-          <td class="wk"><a href="#/week/${w}">Week ${w}</a>${rec.learned[w] ? ' ' + icon('check', 'Learned') : ''}</td>
+          <td class="wk"><a href="#/week/${w}">Week ${w}</a>${rec.learned[w] ? ' ' + icon('check', 'Learned') : miss ? ' <span class="ring" title="Not yet learned"></span>' : ''}</td>
           <td class="date">${A.MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}</td>
           <td>${wk.catchUp ? `Catch up or review (${A.catchUpRange(w)})` : A.qRange(w)}</td>
           <td class="rev">${wk.catchUp ? '' : reviewLine(w)}</td></tr>`;
@@ -381,20 +420,26 @@
   // ---------- Getting ready for the coming year ----------
   function renderReady() {
     const t = now(), up = A.upcoming(A.today());
-    if (!up) { renderWeek(t.week); return; }
+    if (!up) { renderHome(); return; }
     const day = `${A.MONTHS[up.start.getMonth()]} ${up.start.getDate()}`;
     const when = up.days === 1 ? 'Tomorrow' : up.days < 7 ? 'This Sunday' : `In ${up.days} days`;
     main.innerHTML = `<header class="week-head ready-page"><p class="kicker">Getting ready</p><h1>The ${up.cycle} Year Begins ${day}</h1>
         <p class="dates"><span>Sunday, ${day}, ${up.start.getFullYear()}</span><span class="pill">${when}</span></p></header>
       <div class="prose">
-        <p>Over the coming year you’ll learn the Westminster Shorter Catechism: a few questions each week, a Scripture memory verse for each, and a steady pattern of review. Week 1 begins on Sunday, ${day}, with Questions ${A.qRange(1).replace(/^Q\. /, '')}.</p>
-        <p class="row-actions"><a class="btn" href="#/week/1">Preview Week 1</a><button class="btn ghost" data-act="tour">Take the tour</button></p>
+        <p>Over the coming year you’ll learn the Westminster Shorter Catechism: a few questions each week, with verses for reflection and a steady pattern of review. ${REFLECT}</p>
+        <p class="row-actions"><button class="btn ghost" data-act="tour">Take the tour</button></p>
+      </div>
+      <h2 class="section-h">Your first week</h2>
+      <p class="section-note">This is what the home page will show on ${day}.</p>
+      ${homeCards(1, { preview: true, dates: A.fmtRange(A.weekDates(up.cycle, 1)) })}
+      <div class="prose">
         <h2>Before you begin</h2>
         <ul class="ready-list">
           <li><b>Install it on your phone.</b> Add this site to your home screen and use it like an app. iPhone: Tap share, then <i>Add to Home Screen</i>. Android: open the browser menu and choose <i>Add to Home screen</i> or <i>Install app</i>.</li>
           <li><b>Look over the plan.</b> <a href="#/plan">The 52-week plan</a> shows what each week covers. <a href="study-plan.pdf" download>Download it as a PDF</a> to print.</li>
           <li><b>Choose your settings.</b> The modern or 1647 text, BSB or KJV verses, the typeface, and dark mode are all in <a href="#" data-act="settings">Settings</a>.</li>
         </ul>
+        ${keepGoing()}
         <p class="muted">${A.readyMode() ? 'The current year is' : 'This week is'} in Week ${t.week}. <a href="#/week/${t.week}">See this week ›</a></p>
       </div>`;
     document.title = `Getting ready · ${DATA.title}`;
@@ -408,7 +453,8 @@
       const ys = yearStats(rec);
       const catchDone = DATA.weeks.filter((w) => w.catchUp && rec.learned[w.n]).length;
       const missing = A.studyWeeks.filter((w) => !rec.learned[w.n]);
-      const cells = DATA.weeks.map((w) => `<a href="#/week/${w.n}" class="${w.catchUp ? 'catch' : ''} ${rec.learned[w.n] ? 'learned' : ''}" title="Week ${w.n}${w.catchUp ? ' (catch-up)' : ''}${rec.learned[w.n] ? ': ' + A.fmtDate(rec.learned[w.n]) : ''}">${w.n}</a>`).join('');
+      const miss = missedWeeks(rec);
+      const cells = DATA.weeks.map((w) => `<a href="#/week/${w.n}" class="${w.catchUp ? 'catch' : ''} ${rec.learned[w.n] ? 'learned' : ''} ${miss.includes(w.n) ? 'missed' : ''}" title="Week ${w.n}${w.catchUp ? ' (catch-up)' : ''}${rec.learned[w.n] ? ': ' + A.fmtDate(rec.learned[w.n]) : ''}">${w.n}</a>`).join('');
       const isActive = rec.id === active.id;
       return `<section class="record ${isActive ? 'active' : ''}">
         <h3>${esc(rec.name)} ${isActive ? '<span class="pill">Recording</span>' : ''}</h3>
@@ -423,10 +469,10 @@
         </div></section>`;
     };
     main.innerHTML = `<header class="week-head"><p class="kicker">Your progress</p><h1>Progress &amp; History</h1></header>
-      <div class="prose"><p>Mark each week as learned from its page, and tick off its review weeks as you go. Progress is kept in a record for each year of study. When your family is ready to begin again (on the first Sunday of January, or whenever suits your own pace), start a new record. Earlier records are kept, so you can see which weeks were missed and fill those gaps.</p></div>
+      <div class="prose"><p>Tick off each week in its checklist as you learn it and go back over its reviews. Progress is kept in a record for each year of study. When you’re ready to begin again (on the first Sunday of January, or whenever suits your own pace), start a new record. Earlier records are kept, so you can see which weeks were missed and fill those gaps.</p></div>
       <div class="row-actions"><button class="btn" data-act="new-record">Start a new record</button></div>
       <div class="records">${records.map(card).join('')}</div>
-      <div class="legend"><span><i class="l"></i>Learned</span><span><i></i>Not yet</span><span><i class="c"></i>Catch-up week</span></div>
+      <div class="legend"><span><i class="l"></i>Learned</span><span><i></i>Not yet</span><span><i class="m"></i>Not yet learned</span><span><i class="c"></i>Catch-up week</span></div>
       <h2 class="section-h">Backup</h2>
       <div class="prose"><p>Progress is saved only in this browser on this device. There are no accounts and nothing is sent anywhere. To move to a new phone, or to keep a copy, download a backup file and open it on the other device.</p></div>
       <div class="row-actions"><button class="btn ghost" data-act="export">${icon('download')} Download backup</button>
@@ -438,13 +484,15 @@
   function renderAbout() {
     main.innerHTML = `<header class="week-head"><p class="kicker">About</p><h1>The Catechism in a Year</h1></header>
       <div class="prose">
-        <p>The Westminster Shorter Catechism (1647) teaches the Christian faith in 107 questions and answers. This site takes you through all of it in a year: a few questions each week, a Scripture memory verse for each, and a steady pattern of review.</p>
+        <p>The Westminster Shorter Catechism (1647) teaches the Christian faith in 107 questions and answers. This site takes you through all of it in a year: a few questions each week, with verses for reflection and a steady pattern of review.</p>
         <p class="row-actions"><button class="btn ghost" data-act="tour">Take the tour of this site</button></p>
         <h2>Each week</h2>
-        <p>The site opens on the current week, beginning each Sunday. Learn the week’s questions and answers together, along with the memory verses, and use the Scripture proofs to see where the catechism’s teaching comes from. Then go back over the four review weeks listed below. Mark the week as learned and tick off the reviews as you finish them.</p>
+        <p>The site opens on a home page for the current week; weeks begin each Sunday. Open the week to learn its questions and answers, with a verse for reflection and the Scripture proofs that show where the catechism’s teaching comes from. Then work through the week’s checklist: learn the new questions and go back over four earlier weeks. ${REFLECT}</p>
+        <h2>If you miss a week</h2>
+        <p>${KEEP_GOING}</p>
         <h2>The texts</h2>
         <p>The <i>modern</i> text lightly updates the 1647 catechism’s archaic words, spelling and punctuation, changing as little as possible. The <i>1647</i> text is the catechism as first published. Switch between them, or open the two side by side, in Settings. The Ten Commandments in the modern text are the 1647 catechism’s own quotations, updated in the same way.</p>
-        <p>Memory verses and Scripture proofs are shown in the Berean Standard Bible or the King James Version, both in the public domain. Every reference also opens at BibleGateway in the translation you choose in Settings. The Lord’s Prayer keeps its traditional form throughout.</p>
+        <p>Verses and Scripture proofs are shown in the Berean Standard Bible or the King James Version, both in the public domain. Every reference also opens at BibleGateway in the translation you choose in Settings. The Lord’s Prayer keeps its traditional form throughout.</p>
         <h2>Install on your phone</h2>
         <p>Add this site to your home screen and use it like an app.</p>
         <ul>
@@ -537,10 +585,6 @@
     if (e.key === 'Escape') closeSidebar();
     if (e.target.closest('input, textarea, select') || sheet.open || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); openSearch(); }
-    if (route.name === 'week' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-      const n = route.week + (e.key === 'ArrowLeft' ? -1 : 1);
-      if (n >= 1 && (n <= 52 || (n === 53 && now().weeks === 53))) location.hash = `#/week/${n}`;
-    }
   });
 
   go();

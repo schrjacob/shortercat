@@ -1,34 +1,28 @@
-// A short guided tour for first-time visitors. It spotlights one part of the week page at a time.
+// A short guided tour for first-time visitors. It spotlights one part of the home page at a time.
 // Close (×, Esc, "Not now"): hidden for this visit, offered again on the next.
 // "Don't show again" or finishing: never offered again. Settings and About can always start it.
 (function () {
   'use strict';
   const KEY = 'wsc.tour';           // 'done' | 'dismissed'
   const LATER = 'wsc.tour.later';   // sessionStorage: closed for this visit
-  const wide = () => window.matchMedia('(min-width: 1040px)').matches;
   const $ = (s) => document.querySelector(s);
   const icon = (n) => window.App.icon(n);
 
   const STEPS = [
     { title: 'Welcome',
-      text: 'This site takes you through the Westminster Shorter Catechism in a year, a few questions each week, with memory verses and a steady pattern of review. Here is a quick look at how it works.' },
-    { target: () => $('main .week-head'), title: 'This week',
-      text: 'The site always opens on the current week. Weeks begin on Sunday, and the year begins on the first Sunday of January. The heading shows where the week falls in the catechism.' },
-    { target: () => $('main .qa .memory') || $('main .qa'), title: 'Memory verses',
-      text: 'Each question has a memory verse to learn with it. Tap the reference to read the passage at BibleGateway in whatever translation you prefer.' },
-    { target: () => $('main .qa .proofs'), title: 'Scripture proofs',
-      text: 'These are the texts the answer rests on. Tap any of them to read it right here.' },
-    { target: () => $('main .checklist'), title: 'Checklist',
-      text: 'Each week ends with a checklist: learn the week’s questions, then go back over four earlier weeks so nothing is forgotten. Tap a circle to tick it off, or tap a review to open its questions. Your progress is kept on this device, and you can see it all under Progress & History.' },
-    { target: () => (wide() ? $('#sidebar .toc') : $('.menu-btn')), title: 'Contents',
-      text: () => (wide() ? 'The contents show where this week falls in the flow of the catechism. Jump to any week, or find the 52-week plan and your progress below.'
-        : 'Open the contents to see where this week falls in the flow of the catechism, jump to any week, and find the 52-week plan and your progress.') },
-    { target: () => $('#search-btn'), title: 'Search',
-      text: 'Find any week or question by its number, or search for words such as “justification” or “sacrament.”' },
-    { target: () => $('#settings-btn'), title: 'Settings',
-      text: 'Switch between the modern and 1647 texts or compare them side by side, choose BSB or KJV verses, change the typeface, or turn on dark mode.' },
+      text: 'This site takes you through the Westminster Shorter Catechism in a year: a few questions each week, with verses for reflection and a steady pattern of review. The first time through, focus on learning the questions and answers, and use the verses for reflection. Here is a quick look around.' },
+    { target: () => $('main .home-week'), title: 'This week',
+      text: 'The home page always shows the current week. Weeks begin on Sunday, and the year begins on the first Sunday of January. Open the week to study its answers, with a verse for reflection and the Scripture proofs.' },
+    { target: () => $('main .home-check'), title: 'Checklist',
+      text: 'Learn the week’s questions, then go back over four earlier weeks so nothing is forgotten. Tap a circle to tick it off, or tap a review to open its questions.' },
+    { target: () => $('main .home-year'), title: 'Your year',
+      text: 'Focus on building a habit, not perfection. If you miss a week, just keep going: weeks not yet learned are marked so you can come back to them in review and in the catch-up weeks.' },
+    { target: () => $('.menu-btn'), title: 'Contents',
+      text: 'Open the contents to jump to any week, see the 52-week plan, or check your progress.' },
+    { target: () => $('#settings-btn'), title: 'Search and settings',
+      text: 'The magnifying glass finds any week or question. In Settings, switch between the modern and 1647 texts or compare them side by side, choose BSB or KJV, change the typeface, or turn on dark mode.' },
     { title: 'You’re ready',
-      text: 'Add this site to your home screen and use it like an app: on an iPhone, tap Share, then Add to Home Screen; on Android, open the browser menu and choose Add to Home screen or Install app. You can take this tour again from Settings or the About page.' },
+      text: 'Miss a week? Don’t worry; just keep going. To use the site like an app, add it to your home screen: on an iPhone, tap Share, then Add to Home Screen; on Android, open the browser menu and choose Add to Home screen or Install app. You can take this tour again from Settings or the About page.' },
   ];
 
   let root = null, spot = null, card = null, step = 0, lastFocus = null;
@@ -53,10 +47,10 @@
     show(at);
   }
 
-  // The tour's steps point at a week page: the current week, or Week 1 while getting ready for a new year
-  const onWeek = () => !!document.querySelector('main .week-step');
+  // The tour's steps point at the home page (or, while getting ready, its preview of Week 1)
+  const onWeek = () => !!document.querySelector('main .home-week');
   function toWeek(then) {
-    location.hash = window.App.readyMode() ? '#/week/1' : '#/week/' + window.App.weekFor(window.App.today()).week;
+    location.hash = '#/';
     setTimeout(then, 200);
   }
 
@@ -86,10 +80,12 @@
     step = i;
     const s = STEPS[i], first = i === 0, last = i === STEPS.length - 1;
     const text = typeof s.text === 'function' ? s.text() : s.text;
-    const count = STEPS.length - 2; // the steps between the welcome and the end
+    // Number only the steps this page can show (the preview of Week 1 has no "Your year", for example)
+    const shown = STEPS.map((x, k) => k).filter((k) => k > 0 && k < STEPS.length - 1 && (!STEPS[k].target || targetOf(k)));
+    const count = shown.length, pos = shown.indexOf(i) + 1;
     card.innerHTML = `
       ${first ? '' : `<button type="button" class="iconbtn tour-x" data-tour="later" aria-label="Close the tour">${icon('close')}</button>`}
-      ${!first && !last ? `<p class="tour-count">${i} of ${count}</p>` : ''}
+      ${!first && !last ? `<p class="tour-count">${pos} of ${count}</p>` : ''}
       <h2 id="tour-title">${s.title}</h2>
       <p>${text}</p>
       <div class="tour-actions">${first

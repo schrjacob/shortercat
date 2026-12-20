@@ -124,21 +124,16 @@ svg.i { width: 1.25em; height: 1.25em; vertical-align: -.22em; fill: none; strok
 .sidebar.open { transform: none; visibility: visible; box-shadow: var(--shadow); }
 .scrim { position: fixed; inset: 0; z-index: 35; background: rgba(10, 18, 22, .45); opacity: 0; pointer-events: none; transition: opacity .25s; }
 .scrim.show { opacity: 1; pointer-events: auto; }
-.sidebar .close-row { display: flex; justify-content: flex-end; padding: 0 .5rem; }
+.sidebar .close-row { display: flex; justify-content: space-between; align-items: center; padding: 0 .5rem 0 1.25rem; }
 main {
   max-width: var(--measure); margin: 0 auto;
   padding: 1.5rem max(1.15rem, env(safe-area-inset-right)) calc(4rem + env(safe-area-inset-bottom)) max(1.15rem, env(safe-area-inset-left));
 }
-@media (min-width: 1040px) {
-  .sidebar { top: calc(3.25rem + 2px); transform: none; visibility: visible; width: var(--sidebar); box-shadow: none; padding-top: 1rem; }
-  .sidebar .close-row, .menu-btn, .scrim { display: none; }
-  .layout { padding-left: var(--sidebar); }
-  main { padding-top: 2.5rem; }
-}
+@media (min-width: 1040px) { main { padding-top: 2.5rem; } }
 
 /* ---------- Sidebar contents ---------- */
 .side-block { padding: .5rem 1.25rem 1rem; }
-.side-title { margin: 0 0 .5rem; font-weight: 400; font-size: 1rem; color: var(--muted); font-variant-caps: all-small-caps; letter-spacing: .09em; }
+.side-title { margin: 0; font-weight: 400; font-size: 1.05rem; color: var(--muted); font-variant-caps: all-small-caps; letter-spacing: .09em; }
 .yearbar { margin-bottom: .35rem; }
 .bar { height: .4rem; background: var(--sunken); border-radius: 999px; overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--gold); border-radius: inherit; transition: width .4s ease; }
@@ -169,8 +164,8 @@ main {
 .toc .wk .wk-name small { color: var(--muted); font-size: .85rem; }
 .toc .wk.viewing a { background: var(--gold-soft); }
 .toc .wk .now { font-variant-caps: all-small-caps; letter-spacing: .07em; color: var(--gold-text); font-size: .9rem; }
-.toc .wk .qs { grid-column: 2; display: block; color: var(--muted); font-size: .88rem; line-height: 1.35; }
-.toc .wk .qs span { display: block; margin-top: .15rem; }
+.toc .wk .mark .ring { margin-top: .35rem; }
+.side-legend { margin: .6rem 1.25rem 0; color: var(--muted); font-size: .9rem; display: flex; align-items: center; gap: .45rem; }
 .side-links { list-style: none; margin: 1rem 0 0; padding: 0 1.25rem; }
 .side-links a { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; color: inherit; text-decoration: none; }
 .side-links a:hover { color: var(--navy-ink); }
@@ -261,6 +256,32 @@ h2.section-h { font-weight: 400; font-size: 1.5rem; margin: 2.5rem 0 .25rem; }
 .weeknav a { text-decoration: none; display: flex; flex-direction: column; color: inherit; max-width: 48%; }
 .weeknav a small { color: var(--muted); font-variant-caps: all-small-caps; letter-spacing: .08em; }
 .weeknav a.next { text-align: right; margin-left: auto; }
+/* Weeks not yet learned */
+.ring { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; border: 1.5px dashed var(--gold); vertical-align: -.05em; flex: none; }
+.missed-tag { color: var(--gold-text); }
+.missed-tag .ring, .missed-line .ring, .side-legend .ring { margin-right: .4rem; }
+.encourage { margin: 1rem 0 0; padding: .75rem 1rem; border-left: 2px solid var(--gold); background: var(--sunken); border-radius: 0 8px 8px 0; color: var(--ink-soft); font-size: 1rem; line-height: 1.5; }
+
+/* ---------- Home ---------- */
+.home-head { margin-bottom: 1.5rem; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem 1.15rem 1.1rem; margin: 0 0 1rem; }
+.card-h { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; flex-wrap: wrap; margin: 0 0 .6rem; font-weight: 400; font-size: 1.3rem; }
+.card-aside { color: var(--muted); font-size: .95rem; }
+.card .row-actions { margin-top: .9rem; }
+.card .review-list { border-top: 1px solid var(--rule); }
+.card .review-list > li:last-child { border-bottom: 0; }
+.home-qs { list-style: none; margin: 0; padding: 0; }
+.home-qs li + li { margin-top: .45rem; }
+.home-qs a { display: grid; grid-template-columns: auto 1fr; gap: .5rem; color: inherit; text-decoration: none; font-weight: var(--strong); line-height: 1.4; }
+.home-qs a:hover span:last-child { text-decoration: underline; text-decoration-color: var(--gold); }
+.home-qs .num { color: var(--gold-text); font-weight: 400; font-variant-caps: all-small-caps; letter-spacing: .06em; min-width: 2.6rem; }
+.home-note { margin: 0; color: var(--ink-soft); }
+.home-year .bar { margin: .2rem 0 .4rem; }
+.year-stat { margin: 0; }
+.missed-line { margin: .6rem 0 0; }
+.card-links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .9rem 0 0; }
+.togglecheck[disabled] { cursor: default; opacity: .6; }
+
 .notice { margin: 0 0 1.5rem; padding: .8rem 1rem; background: var(--gold-soft); border-radius: 8px; font-size: 1.02rem; }
 .notice .btn { margin-top: .5rem; }
 .ready-list { padding-left: 1.2rem; }
@@ -322,6 +343,7 @@ dialog.sheet::backdrop { background: rgba(10, 18, 22, .45); }
 .legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; vertical-align: -.05em; margin-right: .3rem; background: var(--sunken); }
 .legend i.l { background: var(--gold); }
 .legend i.c { background: transparent; border: 1px dashed var(--rule-strong); }
+.legend i.m, .grid52 a.missed { background: transparent; border: 1.5px dashed var(--gold); }
 .gaps { margin: .6rem 0 0; font-size: .98rem; }
 .row-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .prose p, .prose li { max-width: 38rem; }
@@ -366,7 +388,6 @@ dialog.sheet::backdrop { background: rgba(10, 18, 22, .45); }
 }
 
 footer.site { max-width: var(--measure); margin: 0 auto; padding: 0 1.15rem 3rem; color: var(--muted); font-size: .92rem; text-align: center; }
-@media (min-width: 1040px) { .layout footer.site { padding-left: 1.15rem; } }
 
 @media print {
   .topbar, .sidebar, .scrim, .toolbar, .weeknav, .no-print { display: none !important; }
