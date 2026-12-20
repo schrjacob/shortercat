@@ -430,7 +430,7 @@
         <p>The catechism’s 107 questions are spread over 48 study weeks, with a catch-up week after the Person and Offices of Christ, the Love for God, Sin and Redemption, and the Lord’s Prayer. The plan begins each year on the first Sunday of January; when a year has a fifty-third Sunday, it is another week of review.</p>
         <p>Each study week also reviews four earlier weeks, spaced one, four, sixteen and thirty-two study weeks back, so that every question comes around again through the year. A review in parentheses comes later in the catechism; skip it the first time through.</p>
         <h2>Memorizing the verses</h2>
-        <p>For those who choose to memorize the Bible verses as well, the memory verse plan follows the same weeks: memorize the verses for each week’s questions, and go back over the verses of the same four review weeks. ${REFLECT} Many find it best to add memorizing the verses in a later year.</p>
+        <p>For those who choose to memorize the Bible verses as well, the memory verse plan follows the same weeks: memorize the verses for each week’s questions, and go back over the verses of the same four review weeks. ${REFLECT} You may find it best to add memorizing the verses in a later year.</p>
         <p class="row-actions"><a class="btn" href="study-plan.pdf" download>${icon('download')} Study plan (PDF)</a><a class="btn ghost" href="memory-verse-plan.pdf" download>${icon('download')} Memory verse plan (PDF)</a><button class="btn ghost" data-act="print">Print this page</button></p>
       </div>
       <div class="plan-tabs">${tabs}</div>
