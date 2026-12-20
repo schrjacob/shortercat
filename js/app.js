@@ -316,7 +316,7 @@
         <select id="linkv" data-set-select="linkVersion">${A.LINK_VERSIONS.map(([v, name]) => `<option value="${v}" ${s.linkVersion === v ? 'selected' : ''}>${name} (${v})</option>`).join('')}</select>
         <span class="hint">Tapping a verse reference, or “Read in…” on a proof, opens the passage at BibleGateway in this translation.</span></div>
       <div class="setting"><label class="switch"><input type="checkbox" data-set-check="firstYear" ${s.firstYear ? 'checked' : ''}><span>First year through</span></label>
-        <span class="hint">Hide reviews of weeks later in the catechism, which have not been studied yet the first time through.</span></div>
+        <span class="hint">Hide reviews of weeks later in the catechism, which have not been studied yet the first time through. Turn this off once you have been through the whole catechism.</span></div>
       <div class="setting"><span class="name">Typeface</span>
         <span class="seg" role="group" aria-label="Typeface">${[['sans', 'Source Sans', 'var(--sans)'], ['serif', 'Literata', 'var(--serif)']].map(([v, label, fam]) =>
           `<button type="button" data-set="font" data-value="${v}" aria-pressed="${s.font === v}" style="font-family:${fam}">${label}</button>`).join('')}</span>
