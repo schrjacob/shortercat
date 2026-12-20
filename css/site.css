@@ -207,7 +207,6 @@ main {
 .memory .ref a:hover { border-bottom-color: var(--gold); }
 .memory .ver { color: var(--muted); font-size: .85rem; margin-left: .35rem; }
 .memory .text { font-style: italic; }
-.memory-label { display: block; font-size: .9rem; color: var(--muted); font-variant-caps: all-small-caps; letter-spacing: .09em; margin-bottom: .2rem; }
 .proofs { margin: .8rem 0 0 3.1rem; font-size: 1rem; color: var(--muted); line-height: 1.9; }
 .proofs .label { font-style: italic; margin-right: .3rem; }
 .proofs button {

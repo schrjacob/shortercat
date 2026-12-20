@@ -6,18 +6,15 @@
 
   // ---------- Settings ----------
   const SETTINGS_KEY = 'wsc.settings.v1';
-  const DEFAULTS = { text: 'modern', version: 'bsb', linkVersion: 'ESV', firstYear: true, theme: 'auto', font: 'sans' };
+  const DEFAULTS = { text: 'modern', version: 'bsb', linkVersion: 'ESV', theme: 'auto', font: 'sans' };
   let settings = { ...DEFAULTS };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* fresh */ }
   // Source Sans became the default in December 2026: keep Literata only for someone who chose it
   if (!settings.fontChosen) settings.font = 'sans';
-  // "First year through" became the default in December 2026: keep it off only for someone who turned it off
-  if (!settings.firstYearChosen) settings.firstYear = true;
   const listeners = [];
   function setSetting(key, value) {
     settings[key] = value;
     if (key === 'font') settings.fontChosen = true;
-    if (key === 'firstYear') settings.firstYearChosen = true;
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ }
     if (key === 'theme' || key === 'font') applyTheme();
     listeners.forEach((fn) => fn(key, value));
@@ -26,7 +23,6 @@
     if (e.key !== SETTINGS_KEY) return;
     try { settings = { ...DEFAULTS, ...JSON.parse(e.newValue || '{}') }; } catch (err) { return; }
     if (!settings.fontChosen) settings.font = 'sans';
-    if (!settings.firstYearChosen) settings.firstYear = true;
     applyTheme();
     listeners.forEach((fn) => fn('*'));
   });

@@ -1,6 +1,6 @@
 {
   "name": "Westminster Shorter Catechism in a Year",
-  "short_name": "Catechism",
+  "short_name": "Shorter Catechism",
   "description": "This week’s catechism questions, memory verses, Scripture proofs, and review.",
   "start_url": "./index.html",
   "scope": "./",

@@ -52,7 +52,6 @@
   function qaHtml(n, { idPrefix = 'q-' } = {}) {
     const q = Q(n), text = set().text;
     const mem = q.memory.length ? `<div class="memory">
-      <span class="memory-label">For reflection</span>
       ${q.memory.map(verseHtml).join('')}</div>` : '';
     const proofs = q.proofs.map((p, i) => `${p.with ? '<span class="sep">with</span>' : i ? '<span class="sep">·</span>' : ''}<button type="button" data-proof="${n}:${i}">${esc(p.label)}</button>`).join(' ');
     return `<article class="qa" id="${idPrefix}${n}">
@@ -126,13 +125,20 @@
     const from = startWeek(rec);
     return A.studyWeeks.filter((w) => w.n >= from && w.n < t.contentWeek && !rec.learned[w.n]).map((w) => w.n);
   }
+  // A review of a week later in the catechism appears only once that week has been studied: learned in any year's
+  // record, or passed over in a record that learned weeks on both sides of it
+  function studied(r) {
+    return Progress.all.records.some((rec) => {
+      const ks = Object.keys(rec.learned).map(Number);
+      return rec.learned[r] || (ks.some((k) => k < r) && ks.some((k) => k > r));
+    });
+  }
   const weekLinks = (ws) => ws.map((w) => `<a href="#/week/${w}">${w}</a>`).join(', ');
 
   // One checklist for the week: learn its questions (or catch up), then the reviews, all ticked the same way
   function checklist(w, week53, { compact = false, preview = false } = {}) {
     const wk = W(w), catchUp = wk.catchUp;
-    const first = set().firstYear;
-    const items = catchUp ? wk.reviews : wk.reviews.filter((r) => !(first && r > w));
+    const items = catchUp ? wk.reviews : wk.reviews.filter((r) => r < w || studied(r));
     const total = items.length + 1;
     const done = preview ? 0 : (Progress.isLearned(w) ? 1 : 0) + items.filter((r) => Progress.isReviewed(w, r)).length;
     let html;
@@ -140,7 +146,9 @@
       html = `<h2 class="card-h">Checklist <span class="card-aside">${preview ? 'Starts with Week 1' : `${done} of ${total} done`}</span></h2>`;
     } else {
       let note;
-      if (!catchUp) note = 'Learn this week’s questions, then go back over four earlier weeks, spaced one, four, sixteen and thirty-two study weeks back.';
+      if (!catchUp) note = !items.length ? 'Learn this week’s questions.' : items.length === wk.reviews.length
+        ? 'Learn this week’s questions, then go back over four earlier weeks, spaced one, four, sixteen and thirty-two study weeks back.'
+        : 'Learn this week’s questions, then go back over the earlier weeks below.';
       else {
         const qa = W(wk.reviews[0]).questions[0], qb = W(wk.reviews.at(-1)).questions.at(-1);
         note = week53 ? 'Finish any week not yet learned, then go back over the end of the catechism.'
@@ -148,11 +156,11 @@
       }
       html = `<h2 class="section-h">Checklist</h2><p class="section-note">${note} <span class="nw">${done} of ${total} done.</span></p>`;
     }
-    let list = `<ul class="review-list checklist">${learnItem(w, catchUp)}${items.map((r) => reviewItem(w, r, !catchUp && r > w)).join('')}</ul>`;
+    let list = `<ul class="review-list checklist">${learnItem(w, catchUp)}${items.map((r) => reviewItem(w, r, false)).join('')}</ul>`;
     if (preview) list = list.replace(/ data-act="(learned|reviewed)"/g, ' disabled');
     html += list;
     const hidden = wk.reviews.length - items.length;
-    if (hidden && !compact) html += `<p class="section-note" style="margin-top:.8rem">${plural(hidden, 'later week')} hidden because “First year through” is on.</p>`;
+    if (hidden && !compact) html += `<p class="section-note" style="margin-top:.8rem">${['', 'One review week is', 'Two review weeks are', 'Three review weeks are', 'Four review weeks are'][hidden]} hidden until you’ve studied ${hidden > 1 ? 'them' : 'it'}.</p>`;
     if (!compact && !preview && w === now().contentWeek && missedWeeks().length) html += keepGoing();
     return html;
   }
@@ -212,17 +220,17 @@
     let html = '';
     // A new calendar year has begun, but you decide when to start a new record
     if (rec.cycle < t.cycle && Progress.all.dismissed !== t.cycle) {
-      html += `<div class="notice">A new year of the catechism began on ${A.fmtRange(A.weekDates(t.cycle, 1)).split(' –')[0]}. Your progress is still being recorded in <b>${esc(rec.name)}</b>. Start a new record whenever you’re ready; the old one stays in your history.
+      html += `<div class="notice">The ${t.cycle} plan began on ${A.fmtRange(A.weekDates(t.cycle, 1)).split(' –')[0]}. Your progress is still being recorded in <b>${esc(rec.name)}</b>. Start a new record whenever you’re ready; the old one stays in your history.
         <div class="row-actions"><button class="btn" data-act="new-record">Start ${t.cycle}</button><button class="btn ghost" data-act="dismiss-new">Not yet</button></div></div>`;
     }
-    if (up) html += `<p class="notice">The ${up.cycle} year begins on Sunday, ${A.MONTHS[up.start.getMonth()]} ${up.start.getDate()}. <a href="#/ready">Getting ready ›</a></p>`;
+    if (up) html += `<p class="notice">The ${up.cycle} plan begins on Sunday, ${A.MONTHS[up.start.getMonth()]} ${up.start.getDate()}. <a href="#/ready">Getting ready ›</a></p>`;
     html += `<header class="week-head home-head">
         <p class="kicker">${ROMAN[sec.n - 1]} · ${esc(sec.title)}</p>
         <h1>Week ${n}${n === 53 ? ' <span class="muted" style="font-size:.55em">continued review</span>' : ''}</h1>
         <p class="dates"><span>${A.fmtRange(A.weekDates(t.cycle, n))}</span></p></header>`;
     html += homeCards(n);
     main.innerHTML = html;
-    document.title = DATA.title;
+    document.title = 'Shorter Catechism'; // the name a phone offers when the page is added to its home screen
   }
 
   // ---------- Sidebar ----------
@@ -315,8 +323,6 @@
       <div class="setting"><label class="name" for="linkv">Open Scripture links in</label>
         <select id="linkv" data-set-select="linkVersion">${A.LINK_VERSIONS.map(([v, name]) => `<option value="${v}" ${s.linkVersion === v ? 'selected' : ''}>${name} (${v})</option>`).join('')}</select>
         <span class="hint">Tapping a verse reference, or “Read in…” on a proof, opens the passage at BibleGateway in this translation.</span></div>
-      <div class="setting"><label class="switch"><input type="checkbox" data-set-check="firstYear" ${s.firstYear ? 'checked' : ''}><span>First year through</span></label>
-        <span class="hint">Hide reviews of weeks later in the catechism, which have not been studied yet the first time through. Turn this off once you have been through the whole catechism.</span></div>
       <div class="setting"><span class="name">Typeface</span>
         <span class="seg" role="group" aria-label="Typeface">${[['sans', 'Source Sans', 'var(--sans)'], ['serif', 'Literata', 'var(--serif)']].map(([v, label, fam]) =>
           `<button type="button" data-set="font" data-value="${v}" aria-pressed="${s.font === v}" style="font-family:${fam}">${label}</button>`).join('')}</span>
@@ -407,7 +413,7 @@
     if (t.weeks === 53) rows += `<tr class="catch ${t.week === 53 ? 'now' : ''}"><td class="wk"><a href="#/week/53">Week 53</a></td><td class="date">${(() => { const d = A.weekDates(t.cycle, 53).start; return `${A.MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`; })()}</td><td>Continued review</td><td></td></tr>`;
     main.innerHTML = `<header class="week-head"><p class="kicker">The study plan</p><h1>Fifty-Two Weeks</h1></header>
       <div class="prose">
-        <p>The catechism’s 107 questions are spread over 48 study weeks, with a catch-up week after the Person and Offices of Christ, the Love for God, Sin and Redemption, and the Lord’s Prayer. The year begins on the first Sunday of January; when a year has a fifty-third Sunday, it is another week of review.</p>
+        <p>The catechism’s 107 questions are spread over 48 study weeks, with a catch-up week after the Person and Offices of Christ, the Love for God, Sin and Redemption, and the Lord’s Prayer. The plan begins each year on the first Sunday of January; when a year has a fifty-third Sunday, it is another week of review.</p>
         <p>Each study week also reviews four earlier weeks, spaced one, four, sixteen and thirty-two study weeks back, so that every question comes around again through the year. A review in parentheses comes later in the catechism; skip it the first time through.</p>
         <p class="row-actions"><a class="btn" href="study-plan.pdf" download>${icon('download')} Download the plan (PDF)</a><button class="btn ghost" data-act="print">Print this page</button></p>
       </div>
@@ -423,7 +429,7 @@
     if (!up) { renderHome(); return; }
     const day = `${A.MONTHS[up.start.getMonth()]} ${up.start.getDate()}`;
     const when = up.days === 1 ? 'Tomorrow' : up.days < 7 ? 'This Sunday' : `In ${up.days} days`;
-    main.innerHTML = `<header class="week-head ready-page"><p class="kicker">Getting ready</p><h1>The ${up.cycle} Year Begins ${day}</h1>
+    main.innerHTML = `<header class="week-head ready-page"><p class="kicker">Getting ready</p><h1>The ${up.cycle} Plan Begins ${day}</h1>
         <p class="dates"><span>Sunday, ${day}, ${up.start.getFullYear()}</span><span class="pill">${when}</span></p></header>
       <div class="prose">
         <p>Over the coming year you’ll learn the Westminster Shorter Catechism: a few questions each week, with verses for reflection and a steady pattern of review. ${REFLECT}</p>
@@ -442,7 +448,7 @@
         ${keepGoing()}
         <p class="muted">${A.readyMode() ? 'The current year is' : 'This week is'} in Week ${t.week}. <a href="#/week/${t.week}">See this week ›</a></p>
       </div>`;
-    document.title = `Getting ready · ${DATA.title}`;
+    document.title = route.home ? 'Shorter Catechism' : `Getting ready · ${DATA.title}`; // as home, it names the home-screen app
   }
 
   // ---------- Progress ----------
