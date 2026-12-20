@@ -360,6 +360,9 @@ dialog.sheet::backdrop { background: rgba(10, 18, 22, .45); }
 .plan-table td.rev { color: var(--muted); font-size: .95rem; }
 .plan-table tr.now td { background: var(--gold-soft); }
 .plan-table tr.catch td { font-style: italic; color: var(--muted); }
+.plan-tabs { margin: 1.5rem 0 .5rem; }
+.plan-table .pv { display: block; white-space: nowrap; }
+.plan-table .pvq { display: inline-block; min-width: 3.4rem; color: var(--gold-text); font-variant-caps: all-small-caps; letter-spacing: .05em; }
 @media (max-width: 560px) { .plan-table .date { display: none; } .plan-table td, .plan-table th { padding: .35rem .3rem; } }
 
 /* ---------- Compare page ---------- */

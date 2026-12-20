@@ -393,32 +393,49 @@
   function reviewLine(w) {
     return W(w).reviews.map((r) => { const s = A.qRange(r).replace('Q. ', ''); return `<span class="nw">${r > w ? `(${s})` : s}</span>`; }).join(' · ');
   }
+  let planView = 'catechism'; // or 'verses': the same plan for those who also memorize the verses
   function renderPlan() {
     const t0 = now(), rec = Progress.active, up = A.upcoming(A.today());
     // While getting ready the plan shows the coming year, with no week marked as this week
     const t = up ? { cycle: up.cycle, week: 0, contentWeek: 0, weeks: A.weeksInCycle(up.cycle) } : t0;
+    const verses = planView === 'verses';
+    const dash = (s) => s.replace(/(\d)-(\d)/g, '$1–$2');
+    const dateOf = (w) => { const d = A.weekDates(t.cycle, w).start; return `${A.MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`; };
     let rows = '';
     for (const sec of DATA.sections) {
       rows += `<tr class="sec"><th colspan="4"><span class="roman">${ROMAN[sec.n - 1]}</span>${esc(sec.title)}</th></tr>`;
       for (const w of sec.weeks) {
-        const wk = W(w);
-        const d = A.weekDates(t.cycle, w).start, miss = !up && missedWeeks().includes(w);
+        const wk = W(w), miss = !up && missedWeeks().includes(w);
+        let what, rev;
+        if (verses) {
+          what = wk.catchUp ? `Catch up or review (verses for ${A.catchUpRange(w)})`
+            : wk.questions.flatMap((q) => Q(q).memory.map((m) => `<span class="pv"><span class="pvq">Q. ${q}</span> ${esc(dash(m.ref))}</span>`)).join('');
+          rev = wk.catchUp ? '' : wk.reviews.map((r) => `<span class="nw">${r > w ? `(${r})` : r}</span>`).join(' · ');
+        } else {
+          what = wk.catchUp ? `Catch up or review (${A.catchUpRange(w)})` : A.qRange(w);
+          rev = wk.catchUp ? '' : reviewLine(w);
+        }
         rows += `<tr class="${wk.catchUp ? 'catch' : ''} ${w === t.contentWeek ? 'now' : ''}">
           <td class="wk"><a href="#/week/${w}">Week ${w}</a>${rec.learned[w] ? ' ' + icon('check', 'Learned') : miss ? ' <span class="ring" title="Not yet learned"></span>' : ''}</td>
-          <td class="date">${A.MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}</td>
-          <td>${wk.catchUp ? `Catch up or review (${A.catchUpRange(w)})` : A.qRange(w)}</td>
-          <td class="rev">${wk.catchUp ? '' : reviewLine(w)}</td></tr>`;
+          <td class="date">${dateOf(w)}</td>
+          <td>${what}</td>
+          <td class="rev">${rev}</td></tr>`;
       }
     }
-    if (t.weeks === 53) rows += `<tr class="catch ${t.week === 53 ? 'now' : ''}"><td class="wk"><a href="#/week/53">Week 53</a></td><td class="date">${(() => { const d = A.weekDates(t.cycle, 53).start; return `${A.MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`; })()}</td><td>Continued review</td><td></td></tr>`;
+    if (t.weeks === 53) rows += `<tr class="catch ${t.week === 53 ? 'now' : ''}"><td class="wk"><a href="#/week/53">Week 53</a></td><td class="date">${dateOf(53)}</td><td>Continued review</td><td></td></tr>`;
+    const tabs = `<span class="seg" role="group" aria-label="Plan">${[['catechism', 'Catechism'], ['verses', 'Memory verses']].map(([v, l]) =>
+      `<button type="button" data-act="plan-view" data-view="${v}" aria-pressed="${planView === v}">${l}</button>`).join('')}</span>`;
     main.innerHTML = `<header class="week-head"><p class="kicker">The study plan</p><h1>Fifty-Two Weeks</h1></header>
       <div class="prose">
         <p>The catechism’s 107 questions are spread over 48 study weeks, with a catch-up week after the Person and Offices of Christ, the Love for God, Sin and Redemption, and the Lord’s Prayer. The plan begins each year on the first Sunday of January; when a year has a fifty-third Sunday, it is another week of review.</p>
         <p>Each study week also reviews four earlier weeks, spaced one, four, sixteen and thirty-two study weeks back, so that every question comes around again through the year. A review in parentheses comes later in the catechism; skip it the first time through.</p>
-        <p class="row-actions"><a class="btn" href="study-plan.pdf" download>${icon('download')} Download the plan (PDF)</a><button class="btn ghost" data-act="print">Print this page</button></p>
+        <h2>Memorizing the verses</h2>
+        <p>For those who choose to memorize the Bible verses as well, the memory verse plan follows the same weeks: memorize the verses for each week’s questions, and go back over the verses of the same four review weeks. ${REFLECT} Many find it best to add memorizing the verses in a later year.</p>
+        <p class="row-actions"><a class="btn" href="study-plan.pdf" download>${icon('download')} Study plan (PDF)</a><a class="btn ghost" href="memory-verse-plan.pdf" download>${icon('download')} Memory verse plan (PDF)</a><button class="btn ghost" data-act="print">Print this page</button></p>
       </div>
+      <div class="plan-tabs">${tabs}</div>
       <table class="plan-table">
-        <thead><tr><th>Week</th><th class="date">${t.cycle}</th><th>Questions</th><th>Review</th></tr></thead>
+        <thead><tr><th>Week</th><th class="date">${t.cycle}</th><th>${verses ? 'Verses' : 'Questions'}</th><th>${verses ? 'Review weeks' : 'Review'}</th></tr></thead>
         <tbody>${rows}</tbody></table>`;
     document.title = `The 52-week plan · ${DATA.title}`;
   }
@@ -543,6 +560,7 @@
       case 'settings': openSettings(); break;
       case 'tour': sheet.open && sheet.close(); window.Tour && window.Tour.start(); break;
       case 'print': window.print(); break;
+      case 'plan-view': planView = t.dataset.view; renderPlan(); break;
       case 'dismiss-new': Progress.all.dismissed = now().cycle; localStorage.setItem('wsc.progress.v1', JSON.stringify(Progress.all)); render(); break;
       case 'new-record': {
         const name = prompt('Name for the new record (the old one is kept in your history):', String(A.planCycle()));
