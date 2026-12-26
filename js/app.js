@@ -446,7 +446,7 @@
     main.innerHTML = `<header class="week-head ready-page"><p class="kicker">Getting ready</p><h1>The ${up.cycle} Plan Begins ${day}</h1>
         <p class="dates"><span>Sunday, ${day}, ${up.start.getFullYear()}</span><span class="pill">${when}</span></p></header>
       <div class="prose">
-        <p>Over the coming year you’ll learn the Westminster Shorter Catechism: a few questions each week, with verses for reflection and a steady pattern of review. ${REFLECT}</p>
+        <p>Learn the Westminster Shorter Catechism in a year. This plan gives you a few short questions to learn each week, verses for reflection, and a review plan to help everything stick in long-term memory.</p>
         <p class="row-actions"><button class="btn ghost" data-act="tour">Take the tour</button></p>
       </div>
       <h2 class="section-h">Your first week</h2>
