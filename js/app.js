@@ -316,17 +316,13 @@
     openSheet('Settings', `
       <div class="setting"><span class="name">Catechism text</span>
         <div class="setting-row">${segHtml('text', [['modern', 'Modern'], ['original', '1647']], '')}
-        <a class="ext" href="compare.html#q-${viewingQuestion()}" target="_blank" rel="noopener">Compare side by side ${icon('ext')}</a></div>
-        <span class="hint">The modern edition lightly updates the 1647 wording and punctuation. The comparison opens in a new tab at the question you are reading.</span></div>
-      <div class="setting"><span class="name">Verses and proofs</span>${segHtml('version', [['bsb', 'BSB'], ['kjv', 'KJV']], '')}
-        <span class="hint">Berean Standard Bible or King James Version.</span></div>
+        <a class="ext" href="compare.html#q-${viewingQuestion()}" target="_blank" rel="noopener">Compare side by side ${icon('ext')}</a></div></div>
+      <div class="setting"><span class="name">Verses and proofs</span>${segHtml('version', [['bsb', 'BSB'], ['kjv', 'KJV']], '')}</div>
       <div class="setting"><label class="name" for="linkv">Open Scripture links in</label>
-        <select id="linkv" data-set-select="linkVersion">${A.LINK_VERSIONS.map(([v, name]) => `<option value="${v}" ${s.linkVersion === v ? 'selected' : ''}>${name} (${v})</option>`).join('')}</select>
-        <span class="hint">Tapping a verse reference, or “Read in…” on a proof, opens the passage at BibleGateway in this translation.</span></div>
+        <select id="linkv" data-set-select="linkVersion">${A.LINK_VERSIONS.map(([v, name]) => `<option value="${v}" ${s.linkVersion === v ? 'selected' : ''}>${name} (${v})</option>`).join('')}</select></div>
       <div class="setting"><span class="name">Typeface</span>
         <span class="seg" role="group" aria-label="Typeface">${[['sans', 'Source Sans', 'var(--sans)'], ['serif', 'Literata', 'var(--serif)']].map(([v, label, fam]) =>
-          `<button type="button" data-set="font" data-value="${v}" aria-pressed="${s.font === v}" style="font-family:${fam}">${label}</button>`).join('')}</span>
-        <span class="hint">Source Sans, a clean sans serif, or Literata, a serif designed for reading on screens.</span></div>
+          `<button type="button" data-set="font" data-value="${v}" aria-pressed="${s.font === v}" style="font-family:${fam}">${label}</button>`).join('')}</span></div>
       <div class="setting"><span class="name">Appearance</span>${segHtml('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], '')}</div>
       <div class="setting setting-links"><a href="#/progress" data-act="close-sheet-nav">Progress, history, and backup ›</a>
         <a href="#" data-act="tour">Take the tour of this site ›</a></div>`);

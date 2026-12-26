@@ -310,7 +310,7 @@ dialog.sheet::backdrop { background: rgba(10, 18, 22, .45); }
 .setting-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .setting-links { display: flex; flex-direction: column; gap: .5rem; }
 .setting .name { display: block; margin-bottom: .4rem; }
-.setting .hint { display: block; color: var(--muted); font-size: .95rem; margin-top: .35rem; line-height: 1.4; }
+
 .setting select { border: 1px solid var(--rule-strong); border-radius: 8px; padding: .35rem .6rem; background: var(--bg); min-height: 2.5rem; }
 .switch { display: flex; align-items: center; gap: .8rem; cursor: pointer; }
 .switch input { appearance: none; -webkit-appearance: none; width: 2.6rem; height: 1.5rem; border-radius: 999px; background: var(--rule-strong); position: relative; flex: none; cursor: pointer; transition: background .2s; margin: 0; }
